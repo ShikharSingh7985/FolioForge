@@ -6,8 +6,8 @@ import { lineLinks, rolePattern } from "./contact.ts";
 import { readDates } from "./dates.ts";
 
 const degreePattern = /\b(?:bachelor(?:'s)?|master(?:'s)?|doctorate|doctoral|degree|diploma|baccalaureate|ph\.?\s*d\.?|b\.?\s*(?:tech|eng|sc|com|ba|e|s|a)|m\.?\s*(?:tech|eng|sc|com|ba|e|s|a)|bca|mca|ged|gce)\b/iu;
-const schoolPattern = /\b(?:academy|college|university|universit[éy]|institut[eo]|polytechnic|school|campus|conservatory)\b/iu;
-const companyPattern = /\b(?:inc|llc|ltd|corp|corporation|limited|technologies|labs|solutions|systems|company|gmbh)\b/iu;
+const schoolPattern = /(?<!\p{L})(?:academy|college|universit[yé]|institut[eo]|polytechnic|school|conservatory)(?!\p{L})/iu;
+const companyPattern = /\b(?:inc|llc|ltd|corp|corporation|limited|technologies|labs|solutions|systems|company|gmbh)\.?$/iu;
 const sentenceStart = /^(?:achieved|analy[sz]ed|assisted|built|collaborated|conducted|contributed|created|deployed|designed|developed|directed|generated|graduated|helped|implemented|improved|increased|led|maintained|managed|organi[sz]ed|optimi[sz]ed|reduced|responsible for|supported|tested|trained|used|worked)\b/iu;
 const techLabel = /^(?:(?:tools\s*(?:and|&)\s*)?technolog(?:y|ies)(?: used)?|tech(?:nology)? stack|stack|tools(?: used)?|built with|languages(?: and tools)?)(?:\s*[:–—-]\s*|\s+(?=[\p{L}#.+]))/iu;
 
@@ -25,6 +25,27 @@ function paragraphGap(a: ResumeLine, b: ResumeLine): boolean {
   return b.y < a.y || b.y - a.y > Math.max(a.size, b.size) * 1.85;
 }
 
+function joinWrappedBullets(lines: ResumeLine[]): ResumeLine[] {
+  const merged: ResumeLine[] = [];
+  let bullet: ResumeLine | undefined;
+  let previous: ResumeLine | undefined;
+  for (const line of lines) {
+    const startsBullet = bulletPattern.test(line.text);
+    const fieldLabel = /^[\p{L}][\p{L}\s&/]{1,32}:/u.test(line.text);
+    if (bullet && previous && !startsBullet && !fieldLabel && line.x > bullet.x + 5 &&
+        !paragraphGap(previous, line) && Math.abs(bullet.size - line.size) < 1 && readDates(line.text).rest) {
+      bullet.text += " " + line.text;
+      bullet.links = [...new Set([...bullet.links, ...line.links])];
+    } else {
+      const copy = { ...line };
+      merged.push(copy);
+      bullet = startsBullet ? copy : undefined;
+    }
+    previous = line;
+  }
+  return merged;
+}
+
 function addDetail(details: string[], text: string, line: ResumeLine, previous?: ResumeLine): void {
   const value = text.replace(bulletPattern, "").trim();
   if (!value) return;
@@ -35,6 +56,17 @@ function addDetail(details: string[], text: string, line: ResumeLine, previous?:
   } else {
     details.push(value);
   }
+}
+
+function splitEducationFields(text: string): string[] {
+  return splitFields(text).flatMap((field) => {
+    const parts = field.split(/,\s*/u);
+    const school = parts.findIndex((part) => schoolPattern.test(part));
+    const degree = parts.findIndex((part) => degreePattern.test(part));
+    if (school < 0 || degree < 0 || school === degree) return [field];
+    const boundary = Math.max(school, degree);
+    return [parts.slice(0, boundary).join(", "), parts.slice(boundary).join(", ")];
+  });
 }
 
 export function parseEducation(lines: ResumeLine[]): Profile["education"] {
@@ -49,11 +81,11 @@ export function parseEducation(lines: ResumeLine[]): Profile["education"] {
     }
   };
 
-  for (const line of lines) {
+  for (const line of joinWrappedBullets(lines)) {
     const raw = line.text.replace(bulletPattern, "");
     const { dates, rest } = previous && bulletPattern.test(line.text) && sentenceStart.test(raw) ?
       { rest: raw, dates: undefined } : readDates(raw);
-    const fields = splitFields(rest);
+    const fields = splitEducationFields(rest);
     const qualification = fields.find((field) => /^(?:degree|qualification|program(?:me)?)\s*:/iu.test(field) ||
       degreePattern.test(field) && !/^\s*(?:gpa|cgpa)\b/iu.test(field) && !sentenceStart.test(field));
     const institution = fields.find((field) => field !== qualification &&
@@ -66,8 +98,8 @@ export function parseEducation(lines: ResumeLine[]): Profile["education"] {
           (qualification || institution))) push();
     if (dates && !entry.dates) entry.dates = dates;
     const extra = fields.filter((field) => field !== qualification && field !== institution);
-    if (qualification) entry.qualification = qualification.replace(/^(?:degree|qualification|program(?:me)?)\s*:\s*/iu, "");
-    if (institution) entry.institution = institution.replace(/^(?:institution|school|college|university)\s*:\s*/iu, "");
+    if (qualification) entry.qualification = qualification.replace(/^(?:degree|qualification|program(?:me)?)\s*:\s*/iu, "") || undefined;
+    if (institution) entry.institution = institution.replace(/^(?:institution|school|college|university)\s*:\s*/iu, "") || undefined;
     for (const field of extra) addDetail(entry.details, field === rest && bulletPattern.test(line.text) ? line.text : field, line, previous);
     previous = line;
   }
@@ -88,13 +120,14 @@ function experienceFields(text: string): { title?: string; company?: string; ext
   const pairedCompany = !company && title && fields.length === 2 && likelyHeading(other[0] ?? "") &&
     !/\b(?:remote|hybrid|onsite|on-site|full.time|part.time|contract)\b|,/iu.test(other[0]) ? other.shift() : undefined;
   return {
-    title: title?.replace(/^(?:role|position|job title|title)\s*:\s*/iu, "").trim(),
-    company: (company ?? pairedCompany)?.replace(/^(?:company|employer|organization)\s*:\s*/iu, "").trim(),
+    title: title?.replace(/^(?:role|position|job title|title)\s*:\s*/iu, "").trim() || undefined,
+    company: (company ?? pairedCompany)?.replace(/^(?:company|employer|organization)\s*:\s*/iu, "").trim() || undefined,
     extra: other,
   };
 }
 
-export function parseExperience(lines: ResumeLine[]): Profile["experience"] {
+export function parseExperience(input: ResumeLine[]): Profile["experience"] {
+  const lines = joinWrappedBullets(input);
   const entries: Profile["experience"] = [];
   let entry: Profile["experience"][number] = { details: [] };
   let previous: ResumeLine | undefined;
@@ -139,7 +172,8 @@ export function splitSkills(text: string): string[] {
   return value.split(/\s*(?:[,;|•·]|\s+\/\s+)\s*/u).map((skill) => skill.replace(bulletPattern, "").trim());
 }
 
-export function parseProjects(lines: ResumeLine[]): Profile["projects"] {
+export function parseProjects(input: ResumeLine[]): Profile["projects"] {
+  const lines = joinWrappedBullets(input);
   const entries: Profile["projects"] = [];
   let entry: Profile["projects"][number] | undefined;
   let previous: ResumeLine | undefined;
@@ -165,9 +199,10 @@ export function parseProjects(lines: ResumeLine[]): Profile["projects"] {
     const shortTitle = title && title.split(" ").length <= 5 && title.split(" ").every((word) =>
       /^(?:\p{Lu}|\d)|^(?:of|the|for|and|in)$/u.test(word));
     const nextText = lines[index + 1]?.text ?? "";
+    const nextIsProjectField = /^(?:description|overview)\s*:/iu.test(nextText) || techLabel.test(nextText);
     if (!isLink && !tech && !description && looksLikeTitle &&
-        (!entry || named || inline || styled || (afterDescription && gap) ||
-          (afterDescription && shortTitle && !bullet && (bulletPattern.test(nextText) || techLabel.test(nextText))))) {
+        (!entry || named || inline || styled || (afterDescription && !bullet && gap) ||
+          (afterDescription && shortTitle && (nextIsProjectField || !bullet && bulletPattern.test(nextText))))) {
       entry = { name: title, descriptions: [], technologies: [], links: [] };
       entries.push(entry);
       technologyLine = undefined;
@@ -202,8 +237,9 @@ export function parseProjects(lines: ResumeLine[]): Profile["projects"] {
 
 export function parseList(lines: ResumeLine[]): string[] {
   const items: string[] = [];
-  for (const [index, line] of lines.entries()) {
-    addDetail(items, line.text, line, lines[index - 1]);
+  const merged = joinWrappedBullets(lines);
+  for (const [index, line] of merged.entries()) {
+    addDetail(items, line.text, line, merged[index - 1]);
   }
   return uniqueText(items);
 }

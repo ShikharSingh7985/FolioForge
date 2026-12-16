@@ -1,4 +1,5 @@
 import type { ReactNode } from "react";
+import { safeWebUrl } from "@folioforge/backend/profile";
 import type { DateRange, Profile, ProfileLink } from "@folioforge/backend/profile";
 
 interface Action {
@@ -8,13 +9,9 @@ interface Action {
 }
 
 function webAction(link: ProfileLink): Action | undefined {
-  try {
-    const url = new URL(link.url);
-    if (!["https:", "http:"].includes(url.protocol) || url.username || url.password) return;
-    return { url: url.href, label: link.label ?? url.hostname.replace(/^www\./u, ""), external: true };
-  } catch {
-    return;
-  }
+  const url = safeWebUrl(link.url);
+  if (!url) return;
+  return { url, label: link.label ?? new URL(url).hostname.replace(/^www\./u, ""), external: true };
 }
 
 function webActions(links: ProfileLink[]): Action[] {
@@ -186,6 +183,7 @@ export function PortfolioDocument({ profile, css }: { profile: Profile; css: str
     { id: "contact", label: "Contact", show: hasContact },
   ].filter(({ show }) => show);
   const displayName = name ?? headline ?? "Professional portfolio";
+  const longName = Array.from(displayName).length > 36;
   const title = name ? name + (headline ? " — " + headline : " — Portfolio") : displayName;
   const navLinks = () => navigation.map(({ id, label }) => <li key={id}><a href={"#" + id}>{label}</a></li>);
 
@@ -222,7 +220,7 @@ export function PortfolioDocument({ profile, css }: { profile: Profile; css: str
           <div className={"wrap hero-inner" + (summary ? " has-about" : "")}>
             <div className="portfolio-identity">
               {name && headline && <p className="professional-title">{headline}</p>}
-              <h1>{displayName}</h1>
+              <h1 className={longName ? "long-name" : undefined}>{displayName}</h1>
               {(contact.email || links.length > 0) && <div className="hero-actions">
                 {contact.email && <ActionLink className="hero-primary" action={{ ...emailAction(contact.email), label: "Email me" }} />}
                 {links.slice(0, contact.email ? 1 : 2).map((action) => <ActionLink key={action.url} className="hero-secondary" action={action} />)}

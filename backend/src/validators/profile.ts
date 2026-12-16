@@ -1,5 +1,6 @@
 import { z } from "zod";
 import { safeWebUrl } from "../utils/links.ts";
+export { safeWebUrl };
 
 const text = z.string().trim().min(1);
 const texts = z.array(text);

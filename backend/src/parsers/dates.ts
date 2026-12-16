@@ -15,7 +15,7 @@ export function readDates(text: string, includeSingle = true): { dates?: DateRan
   const range = rangePattern.exec(text);
   const match = range ?? (includeSingle ? yearPattern.exec(text) : null);
   if (!match) return { rest: text };
-  const left = text.slice(0, match.index).replace(/(?:[\s|,;·:]+|[(\[])+$/u, "");
+  const left = text.slice(0, match.index).replace(/[\s|,;·:([]+$/u, "");
   const right = text.slice(match.index + match[0].length).replace(/^[\s)\]|,;·]+/u, "");
   return {
     dates: range ? { start: range[1], end: range[2] } : { start: match[1] },

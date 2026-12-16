@@ -77,14 +77,15 @@ function findGutter(rows: Cell[][], width: number): number | undefined {
   }
   let best: { gutter: number; score: number } | undefined;
   for (const aligned of anchors.values()) {
-    if (aligned.length < 3) continue;
+    if (aligned.length < 2) continue;
     const gutter = Math.min(...aligned.map((cell) => cell.x)) - 6;
     const left = content.filter((cell) => cell.x < gutter - 20 && cell.end <= gutter + 2);
     const right = content.filter((cell) => cell.x >= gutter && cell.x <= gutter + 28);
     const headings = Number(left.some((cell) => getHeading(cell.text))) + Number(right.some((cell) => getHeading(cell.text)));
     const paired = rows.filter((row) => row.some((cell) => cell.end <= gutter + 2) &&
       row.some((cell) => cell.x >= gutter && cell.x <= gutter + 28 && substantive.has(cell))).length;
-    if (left.length < 3 || right.length < 3 || (headings < 2 && paired < 3)) continue;
+    // A compact column can have just a heading and one line when both columns have their own headings.
+    if (left.length < 3 || right.length < 2 || (headings < 2 && paired < 3)) continue;
     const overlap = Math.min(left.at(-1)!.y, right.at(-1)!.y) - Math.max(left[0].y, right[0].y);
     if (overlap < 16) continue;
     const crossing = content.filter((cell) => cell.y >= Math.min(left[0].y, right[0].y) &&

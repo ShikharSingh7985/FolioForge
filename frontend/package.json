@@ -7,6 +7,7 @@
     "dev": "vite",
     "build": "tsc --noEmit && vite build",
     "preview": "vite preview",
+    "test": "vitest run --dir test",
     "typecheck": "tsc --noEmit",
     "test:browser": "playwright test"
   },
@@ -28,6 +29,7 @@
     "@vitejs/plugin-react": "^5.1.0",
     "tailwindcss": "^4.2.0",
     "typescript": "~5.9.3",
-    "vite": "^8.4.4"
+    "vite": "^8.4.4",
+    "vitest": "^5.1.2"
   }
 }

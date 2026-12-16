@@ -66,6 +66,11 @@ describe("FolioForge API", () => {
       .expect(204).expect("Access-Control-Allow-Origin", "http://localhost:5173");
     const response = await request(app).get("/api/health").set("Origin", "https://unlisted.example").expect(403);
     expect(response.body.error.code).toBe("ORIGIN_NOT_ALLOWED");
+    expect(response.headers["access-control-allow-origin"]).toBeUndefined();
+    expect(() => readConfig({ CORS_ORIGINS: "*" })).toThrow("exact HTTP(S) origins");
+    expect(() => readConfig({ CORS_ORIGINS: "https://*.example.org" })).toThrow("exact HTTP(S) origins");
+    const otherPort = await upload("minimal").set("Origin", "http://localhost:5174").expect(403);
+    expect(otherPort.body.error.code).toBe("ORIGIN_NOT_ALLOWED");
   });
 
   it("returns consistent JSON on unknown routes", async () => {
@@ -201,6 +206,95 @@ describe("FolioForge API", () => {
   });
 });
 
+describe("audit resume corpus", () => {
+  it("separates a student's numbered projects, education and deduplicated skills", async () => {
+    const { body } = await upload("student-projects").expect(200);
+    expect(profileSchema.parse(body.data.profile)).toEqual({
+      name: "Mira Rao", headline: "Software Engineering Student",
+      contact: { email: "mira@example.org", phone: "+91 90000 12345", location: "Pune, India",
+        github: "https://github.com/mira-fixture", links: [] },
+      education: [{ institution: "Example Lakeside University", qualification: "Bachelor of Computer Science",
+        dates: { start: "2022", end: "2026" }, details: [] }],
+      experience: [], internships: [],
+      skills: { technical: ["Python", "React", "SQLite"], professional: [], general: [] },
+      projects: [
+        { name: "Campus Route Planner", descriptions: ["Mapped step-free paths for a campus accessibility project."],
+          technologies: ["Python", "Leaflet"], links: [] },
+        { name: "Study Room Scheduler", descriptions: ["Built a booking interface for reserving library rooms."],
+          technologies: ["React", "SQLite"],
+          links: [{ url: "https://github.com/mira-fixture/scheduler", label: "Repository" }] },
+      ],
+      achievements: [], awards: [], certifications: [],
+    });
+  });
+
+  it("preserves a Unicode identity, non-technical practice, certification and achievement", async () => {
+    const { body } = await upload("clinical-operations").expect(200);
+    expect(profileSchema.parse(body.data.profile)).toEqual({
+      name: "Élodie D’Arcy-León", headline: "Occupational Therapist",
+      summary: "Supports rehabilitation and coordinates care planning in community clinics.",
+      contact: { email: "elodie@example.org", phone: "+1-514-555-0137 x42", location: "Montréal, Québec",
+        linkedin: "https://www.linkedin.com/in/elodie-fixture", links: [] },
+      education: [{ institution: "North Shore University", qualification: "Master of Occupational Therapy",
+        dates: { start: "2016", end: "2018" }, details: [] }],
+      experience: [{ title: "Occupational Therapist", company: "North Quay Rehabilitation",
+        dates: { start: "Feb 2019", end: "Present" },
+        details: ["Coordinated discharge planning with community clinics during follow-up.",
+          "Reviewed care plans with clients and families."] }],
+      internships: [], projects: [], awards: [],
+      skills: { technical: [], general: [], professional: ["Care planning", "Interdisciplinary collaboration", "Client education"] },
+      certifications: ["Occupational Therapy Practice Certificate"],
+      achievements: ["Developed a checklist for follow-up appointments."],
+    });
+  });
+
+  it("keeps a compact contact sidebar out of same-row work entries", async () => {
+    const { body } = await upload("compact-sidebar").expect(200);
+    expect(profileSchema.parse(body.data.profile)).toMatchObject({
+      name: "Devon Kim", headline: "Bookkeeper",
+      contact: { email: "devon@example.org", links: [] },
+      experience: [{ title: "Bookkeeper", company: "Bright Field",
+        dates: { start: "2020", end: "Present" }, details: ["Processed monthly accounts payable reports."] }],
+    });
+  });
+
+  it("associates dates across a page break and keeps a long wrapped project description together", async () => {
+    const { body } = await upload("long-profile").expect(200);
+    const profile = profileSchema.parse(body.data.profile);
+    expect(profile.name).toBe("Alexandria-Marguerite von Alderwood-Sutherland de la Valmont");
+    expect(profile.experience).toEqual([
+      { title: "Cloud Systems Engineer", company: "Blue Harbor", dates: { start: "Mar 2021", end: "Present" },
+        details: ["Maintained service dashboards and release checks.",
+          "Documented maintenance windows and runbooks for platform operators.",
+          "Prepared operational summaries for recurring infrastructure reviews.",
+          "Wrote guidance for monitoring internal services and responding to alerts.",
+          "Coordinated handoffs between engineering and support teams."] },
+      { title: "Staff Software Engineer", company: "Cedar Atlas", dates: { start: "Aug 2018", end: "Feb 2021" },
+        details: ["Reviewed release automation and documented the deployment process."] },
+    ]);
+    expect(profile.projects).toHaveLength(2);
+    expect(profile.projects[0]).toMatchObject({
+      name: "Scheduling Observatory",
+      technologies: ["TypeScript", "PostgreSQL", "Grafana"],
+      descriptions: ["Built a dashboard for teams to inspect delayed background jobs, understand which dependencies were involved, " +
+        "and review supporting logs before rerunning individual tasks. The dashboard groups events by source and time, " +
+        "keeps related status updates together, and includes an accessible summary for each job. Wrote setup guidance, " +
+        "documented the status definitions, and added integration checks for the data processing pipeline."],
+    });
+    expect(profile.skills.technical).toEqual(["TypeScript", "JavaScript", "Python", "Go", "PostgreSQL", "Redis", "Kafka", "Docker",
+      "Kubernetes", "Terraform", "Linux", "Grafana", "Prometheus", "Git", "GitHub Actions", "OpenTelemetry", "REST APIs"]);
+  });
+
+  it("preserves printable text through JSON escaping and omits unsupported annotation schemes", async () => {
+    const response = await upload("display-safety").expect(200).expect("Cache-Control", "no-store");
+    const profile = profileSchema.parse(response.body.data.profile);
+    expect(response.text).toContain("\\u003cdiv\\u003e");
+    expect(profile.summary).toBe("Documented the literal tokens <div> and <sample-marker> and the comparison a < b & b > c.");
+    expect(profile.contact.links).toEqual([{ url: "https://portfolio.example.org/release.", label: "Portfolio" }]);
+    expect(response.text).not.toMatch(/javascript:|data:text/u);
+  });
+});
+
 describe("upload and processing errors", () => {
   it("requires multipart form data", async () => {
     const { body } = await request(app).post(endpoint).send({ sample: true }).expect(415);
@@ -267,6 +361,12 @@ describe("upload and processing errors", () => {
     expect(body.error).toMatchObject({ code, message: expect.any(String) });
   });
 
+  it("gives actionable guidance for a scan above the raster inspection limit", async () => {
+    const { body } = await upload("high-resolution-scan").expect(422);
+    expect(body.error.message).toContain("selectable text");
+    expect(body.error.message).toContain("OCR");
+  });
+
   it("rejects file parts larger than the configured maximum", async () => {
     const api = createApp({ ...config, maxUploadBytes: 1000 });
     const { body } = await upload("minimal", api).expect(413);
@@ -284,6 +384,17 @@ describe("upload and processing errors", () => {
     const response = await streamMultipart(api, (outgoing) => outgoing.write("--folioforge\r\n"));
     expect(response).toEqual({ status: 408, code: "UPLOAD_TIMEOUT" });
     await upload("minimal", api).expect(200);
+  });
+
+  it("limits concurrent uploads and admits a later candidate after work finishes", async () => {
+    const limited = createApp({ ...config, maxConcurrentUploads: 1 });
+    const responses = await Promise.all([upload("minimal", limited), upload("software-engineer", limited)]);
+    expect(responses.map(({ status }) => status).sort()).toEqual([200, 503]);
+    const busy = responses.find(({ status }) => status === 503);
+    expect(busy?.body.error.code).toBe("UPLOAD_BUSY");
+    expect(busy?.headers["retry-after"]).toBe("1");
+    const retry = await upload("clinical-operations", limited).expect(200);
+    expect(retry.body.data.profile.contact.email).toBe("elodie@example.org");
   });
 
   it("enforces the PDF page cap", async () => {

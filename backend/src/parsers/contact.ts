@@ -10,7 +10,7 @@ const emailSchema = z.email();
 const phonePattern = /(?<![\w./-])(?:\+\s*)?(?:\(\d{1,4}\)|\d{1,4})(?:[ .()-]*\d){6,14}(?:\s*(?:x|ext\.?)\s*\d{1,6})?(?![\w/-])/giu;
 const linkLabel = /^(?:website|portfolio|personal site|blog|linkedin|github|gitlab|stackoverflow|behance|dribbble|kaggle|orcid|(?:live )?demo|repo(?:sitory)?|live site|source code|documentation)(?:\s+(?:profile|link))?$/iu;
 
-export const rolePattern = /\b(?:developer|engineer(?:ing)?|analyst|architect|designer|consultant|manager|specialist|scientist|coordinator|intern(?:ship)?|assistant|associate|researcher|lead|director|officer|instructor|teacher|student|tester|administrator|technician|founder|accountant|writer|editor|recruiter|marketer|nurse|auditor|strategist|graduate|freelancer|artist|product owner|operator|representative)\b/iu;
+export const rolePattern = /\b(?:developer|engineer(?:ing)?|analyst|architect|designer|consultant|manager|specialist|scientist|coordinator|intern(?:ship)?|assistant|associate|researcher|lead|director|officer|instructor|teacher|student|tester|administrator|technician|founder|accountant|bookkeeper|writer|editor|recruiter|marketer|nurse|therapist|dietitian|librarian|paramedic|pharmacist|physician|practitioner|auditor|strategist|graduate|freelancer|artist|product owner|operator|representative)\b/iu;
 
 function phoneIn(text: string): string | undefined {
   const input = readDates(text, false).rest;
@@ -18,7 +18,9 @@ function phoneIn(text: string): string | undefined {
     const value = cleanText(match[0]);
     const main = value.replace(/\s*(?:x|ext\.?)\s*\d+$/iu, "");
     const digits = main.replace(/\D/gu, "");
-    if (digits.length >= 7 && digits.length <= 15 && !/^(?:19|20)\d{2}[ .-](?:19|20)\d{2}$/u.test(main)) {
+    const date = readDates(main);
+    if (digits.length >= 7 && digits.length <= 15 && !(date.dates && !date.rest) &&
+        !/^(?:19|20)\d{2}[ .-](?:19|20)\d{2}$/u.test(main)) {
       return value;
     }
   }
@@ -34,7 +36,8 @@ export function lineLinks(line: ResumeLine): ProfileLink[] {
 function mailOrPhoneLink(raw: string, scheme: string): string {
   if (!raw.toLowerCase().startsWith(scheme)) return "";
   try {
-    return decodeURIComponent(raw.slice(scheme.length).split("?")[0]);
+    const value = decodeURIComponent(raw.slice(scheme.length).split("?")[0]);
+    return scheme === "tel:" ? value.replace(/;ext=(\d{1,6})$/iu, " x$1") : value;
   } catch {
     return "";
   }
@@ -49,6 +52,7 @@ const locationPattern = /^\p{Lu}[\p{L} .’'-]{1,45},\s*\p{Lu}[\p{L} .’'-]{1,4
 export function parseContact(header: ResumeLine[], section: ResumeLine[]): Profile["contact"] {
   const contact: Profile["contact"] = { links: [] };
   const lines = [...header, ...section];
+  const fields = headerFields(lines);
   const seen = new Set<string>();
   for (const line of lines) {
     const email = [line.text.match(emailPattern)?.[0], ...line.links.map((url) => mailOrPhoneLink(url, "mailto:"))]
@@ -57,9 +61,6 @@ export function parseContact(header: ResumeLine[], section: ResumeLine[]): Profi
       line.links.map((url) => phoneIn(mailOrPhoneLink(url, "tel:"))).find(Boolean);
     contact.email ??= email;
     contact.phone ??= phone;
-    if (!contact.location && (email || phone || section.includes(line))) {
-      contact.location = headerFields([line]).find((field) => locationPattern.test(field) && !rolePattern.test(field));
-    }
     for (const link of lineLinks(line)) {
       if (seen.has(link.url)) continue;
       seen.add(link.url);
@@ -68,9 +69,10 @@ export function parseContact(header: ResumeLine[], section: ResumeLine[]): Profi
       else contact.links.push(link);
     }
   }
-  contact.location = headerFields(lines)
+  contact.location = fields
     .map((field) => /^(?:(?:location|address)\s*:\s*|based in\s*:?\s+)(.{2,100})$/iu.exec(field)?.[1])
-    .find(Boolean) ?? contact.location;
+    .find(Boolean) ?? fields.find((field) => locationPattern.test(field) && !rolePattern.test(field) &&
+      /\p{Ll}/u.test(field.split(",")[0]));
   return contact;
 }
 

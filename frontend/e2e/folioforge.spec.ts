@@ -140,6 +140,54 @@ test("renders genuine errors and allows removal and replacement", async ({ page 
   await expect(portfolio(page).getByRole("heading", { name: "Jun Park" })).toBeVisible();
 });
 
+test("rejects an oversized PDF before sending it and accepts a subsequent valid file", async ({ page }) => {
+  await page.goto("/");
+  let submissions = 0;
+  page.on("request", (request) => {
+    if (request.url().endsWith("/api/portfolio/generate") && request.method() === "POST") submissions++;
+  });
+  await page.getByLabel("Resume PDF", { exact: true }).setInputFiles({
+    name: "oversized.pdf",
+    mimeType: "application/pdf",
+    buffer: Buffer.alloc(5 * 1024 * 1024 + 1),
+  });
+  await expect(page.getByRole("alert")).toContainText("exceeds 5 MB");
+  await expect(page.getByRole("button", { name: "Generate portfolio" })).toBeDisabled();
+  expect(submissions).toBe(0);
+  await upload(page, "minimal");
+  await expect(portfolio(page).getByRole("heading", { name: "Morgan Bell" })).toBeVisible();
+  expect(submissions).toBe(1);
+});
+
+test("reports a lost network connection and retries the selected PDF after reconnection", async ({ page, context }) => {
+  await page.goto("/");
+  await context.setOffline(true);
+  try {
+    await upload(page, "minimal");
+    await expect(page.getByRole("alert")).toContainText("Could not reach the conversion service");
+    await expect(page.getByRole("button", { name: "Generate portfolio" })).toBeEnabled();
+    await expect(page.locator(".file-info")).toContainText("minimal.pdf");
+  } finally {
+    await context.setOffline(false);
+  }
+  const result = nextGeneration(page);
+  await page.getByRole("button", { name: "Generate portfolio" }).click();
+  expect((await (await result).json()).data.profile.name).toBe("Morgan Bell");
+  await expect(portfolio(page).getByRole("heading", { name: "Morgan Bell" })).toBeVisible();
+  await expect(page.getByRole("alert")).toHaveCount(0);
+});
+
+test("renders literal markup as text and keeps only safe annotation destinations", async ({ page }) => {
+  await page.goto("/");
+  await upload(page, "display-safety");
+  const frame = portfolio(page);
+  await expect(frame.getByRole("heading", { name: "Casey Example" })).toBeVisible();
+  await expect(frame.getByText("Documented the literal tokens <div> and <sample-marker> and the comparison a < b & b > c.")).toBeVisible();
+  await expect(frame.locator('sample-marker, script, a[href^="javascript:"], a[href^="data:"]')).toHaveCount(0);
+  await expect(frame.locator('.hero-actions a[href="https://portfolio.example.org/release."]')).toHaveCount(1);
+  await expect(frame.locator('meta[http-equiv="Content-Security-Policy"]')).toHaveAttribute("content", /script-src 'none'/u);
+});
+
 test("accepts a dropped PDF and announces the selected file", async ({ page }) => {
   await page.goto("/");
   const bytes = [...await readFile(fixture("minimal"))];
@@ -198,4 +246,49 @@ test("lands and previews cleanly at 375, 768, 1024 and 1440 pixels", async ({ pa
     await expect(page.getByRole("link", { name: "Download website" })).toBeVisible();
     if (width === 375) await capture(page, "mobile-preview", true);
   }
+});
+
+test("lays out long content and clears it before generating another candidate", async ({ page, context }) => {
+  await page.goto("/");
+  await upload(page, "long-profile");
+  const fullName = "Alexandria-Marguerite von Alderwood-Sutherland de la Valmont";
+  await expect(page.getByRole("heading", { name: fullName })).toBeVisible();
+  const frame = portfolio(page);
+  await expect(frame.getByRole("heading", { name: fullName })).toBeVisible();
+  await expect(frame.locator("#skills .pills li")).toHaveCount(17);
+  await expect(frame.locator(".timeline-entry")).toHaveCount(2);
+  await expect(frame.getByText(/Built a dashboard for teams/)).toContainText("integration checks for the data processing pipeline.");
+  const previousUrl = await page.locator("iframe").getAttribute("src");
+  const [fullPreview] = await Promise.all([
+    context.waitForEvent("page"),
+    page.getByRole("link", { name: "Open full preview" }).click(),
+  ]);
+  await expect(fullPreview.getByRole("heading", { name: fullName })).toBeVisible();
+
+  for (const width of [320, 375, 768, 1024, 1440]) {
+    await page.setViewportSize({ width, height: 960 });
+    await fullPreview.setViewportSize({ width, height: 960 });
+    expect(await fullPreview.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
+    const title = await fullPreview.locator("h1").boundingBox();
+    const button = await page.getByRole("link", { name: "Download website" }).boundingBox();
+    expect((title?.x ?? width) + (title?.width ?? 1)).toBeLessThanOrEqual(width);
+    expect((button?.x ?? width) + (button?.width ?? 1)).toBeLessThanOrEqual(width);
+    if (width === 1440) expect(title?.height).toBeLessThan(335);
+    if (width === 375) expect(title?.height).toBeLessThan(225);
+    if (width === 375) await capture(fullPreview, "audit-long-mobile", true);
+    if (width === 1440) await capture(fullPreview, "audit-long-desktop", true);
+  }
+  await fullPreview.setViewportSize({ width: 375, height: 900 });
+  await fullPreview.getByText("Menu", { exact: true }).click();
+  await fullPreview.getByRole("navigation", { name: "Portfolio sections" }).getByRole("link", { name: "Projects" }).click();
+  expect(new URL(fullPreview.url()).hash).toBe("#projects");
+  await fullPreview.close();
+
+  await page.getByRole("button", { name: "Generate another" }).click();
+  await expect(page.locator("iframe")).toHaveCount(0);
+  await upload(page, "minimal");
+  await expect(portfolio(page).getByRole("heading", { name: "Morgan Bell" })).toBeVisible();
+  await expect(portfolio(page).getByText(/Alexandria-Marguerite/)).toHaveCount(0);
+  await expect(page.locator("iframe")).not.toHaveAttribute("src", previousUrl!);
 });

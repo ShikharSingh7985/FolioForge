@@ -24,7 +24,7 @@ ul, p, h1, h2, h3, h4 { margin: 0; }
 .skip-link:focus { transform: translateY(0); }
 
 .portfolio-nav { position: relative; z-index: 2; border-bottom: 1px solid #dae5d8; background: #fefff9; }
-.nav-inner { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 20px; }
+.nav-inner { min-height: 70px; display: flex; align-items: center; justify-content: space-between; gap: 20px; padding-block: 8px; }
 .portfolio-brand { display: inline-flex; min-width: 0; align-items: center; gap: 11px; color: #203a2b; font-size: 15px; font-weight: 720; letter-spacing: -.02em; }
 .monogram { display: grid; min-width: 34px; min-height: 34px; flex: none; place-items: center; padding: 3px 6px; border: 1px solid #cddfce; border-radius: 8px; background: #eaf2e6; color: #255639; font-size: 12px; font-weight: 800; letter-spacing: .04em; }
 .portfolio-nav ul { display: flex; flex-wrap: wrap; align-items: center; justify-content: flex-end; gap: 7px 19px; padding: 0; list-style: none; }
@@ -61,6 +61,7 @@ ul, p, h1, h2, h3, h4 { margin: 0; }
   line-height: .87;
   letter-spacing: -.03em;
 }
+.portfolio-identity h1.long-name { font-size: clamp(47px, 5.4vw, 76px); line-height: .98; text-wrap: balance; }
 .hero-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 25px; }
 .hero-actions a { display: inline-flex; min-height: 44px; align-items: center; padding: 8px 14px; border: 1px solid #729780; border-radius: 6px; font-size: 13px; font-weight: 720; }
 .hero-primary { color: #1c4530; background: #edf5e7; }
@@ -85,7 +86,10 @@ ul, p, h1, h2, h3, h4 { margin: 0; }
 }
 .project-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 273px), 1fr)); gap: 16px; }
 .project {
+  display: flex;
   min-width: 0;
+  flex-direction: column;
+  align-items: flex-start;
   padding: clamp(19px, 3.1vw, 29px);
   border: 1px solid #d7e4d5;
   border-radius: 13px;
@@ -100,6 +104,7 @@ ul, p, h1, h2, h3, h4 { margin: 0; }
 .pills { display: flex; flex-wrap: wrap; gap: 6px; margin-top: 13px; padding: 0; list-style: none; }
 .pills li { padding: 3px 8px; border: 1px solid #dbe8d8; border-radius: 6px; color: #305640; background: #eef4ec; font-size: 12px; font-weight: 620; }
 .project-links { display: flex; flex-wrap: wrap; gap: 8px 17px; margin-top: 12px; padding: 0; list-style: none; }
+.project > .pills:last-child, .project > .project-links { margin-top: auto; padding-top: 13px; }
 .project-links a { display: inline-flex; min-height: 40px; align-items: center; gap: 3px; color: #236245; font-size: 13px; font-weight: 720; text-decoration: underline; text-underline-offset: 3px; }
 .project-links a:hover { color: #173f2b; }
 
@@ -150,6 +155,7 @@ ul, p, h1, h2, h3, h4 { margin: 0; }
   .hero-inner, .hero-inner.has-about { grid-template-columns: minmax(0, 1fr); gap: 24px; min-height: 0; padding-block: 37px; }
   .professional-title { margin-bottom: 10px; }
   .portfolio-identity h1 { font-size: clamp(55px, 13vw, 74px); }
+  .portfolio-identity h1.long-name { font-size: clamp(41px, 9.3vw, 54px); line-height: 1.02; }
   .hero-actions { margin-top: 18px; }
   .hero-about { padding-left: 12px; }
   .hero-about p { font-size: 15px; }

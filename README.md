@@ -2,7 +2,7 @@
 
 FolioForge turns a PDF resume into a professional portfolio website for the Work2Hire Full Stack Engineering assessment. Upload a resume or try the bundled synthetic sample, preview the result at three viewport widths, and download the website as a standalone HTML file.
 
-React, TypeScript, Vite, and Tailwind CSS power the upload and preview interface. Node.js, Express, Multer, PDF.js, and Zod power the extraction API. Vitest, Supertest, and Playwright verify the API and browser workflows.
+React, TypeScript, Vite, and Tailwind CSS power the upload and preview interface. Node.js, Express, Multer, PDF.js, and Zod power the extraction API. ESLint, Vitest, Supertest, and Playwright verify code and behavior. See the [assessment audit](docs/assessment-audit.md) for the rubric, fixture coverage, and verification results.
 
 ## Run locally
 
@@ -20,8 +20,6 @@ To serve only the API, run `npm run dev -w backend` or, after building, `npm run
 ```sh
 curl http://127.0.0.1:3001/api/health
 curl -F "resume=@backend/test/fixtures/software-engineer.pdf;type=application/pdf" http://127.0.0.1:3001/api/portfolio/generate
-npm run typecheck
-npm test
 ```
 
 Use `curl.exe` in PowerShell if `curl` resolves to a PowerShell alias.
@@ -56,7 +54,7 @@ Errors use `{"success":false,"error":{"code":"…","message":"…"}}`. Clients c
 | `408` | `UPLOAD_TIMEOUT` |
 | `413` | `UPLOAD_TOO_LARGE` |
 | `415` | `MULTIPART_REQUIRED`, `PDF_REQUIRED`, `INVALID_PDF_SIGNATURE` |
-| `422` | `INVALID_PDF`, `ENCRYPTED_PDF`, `EMPTY_PDF`, `NO_EXTRACTABLE_TEXT`, `UNRECOGNIZED_RESUME`, `PAGE_LIMIT_EXCEEDED`, `TEXT_LIMIT_EXCEEDED`, `PROCESSING_TIMEOUT` |
+| `422` | `INVALID_PDF`, `ENCRYPTED_PDF`, `EMPTY_PDF`, `NO_EXTRACTABLE_TEXT`, `UNRECOGNIZED_RESUME`, `PAGE_LIMIT_EXCEEDED`, `TEXT_LIMIT_EXCEEDED`, `ANNOTATION_LIMIT_EXCEEDED`, `PDF_RESOURCE_LIMIT`, `PROCESSING_TIMEOUT` |
 | `503` | `UPLOAD_BUSY`, with a `Retry-After` header |
 | `500` | `INTERNAL_ERROR` or `PROCESSING_FAILED` |
 
@@ -70,7 +68,7 @@ Defaults work for the local project. To override them, copy [backend/.env.exampl
 | `VITE_MAX_UPLOAD_MB` | `5` | Upload limit shown and enforced by the client. Match `MAX_UPLOAD_MB` on the backend. |
 | `FOLIOFORGE_API_PROXY_TARGET` | `http://127.0.0.1:3001` | Upstream API for the local Vite development and preview servers. |
 
-When the app calls a separate API origin, allow the app's exact browser origin in the backend's `CORS_ORIGINS`.
+For browser deployments, allow the web app's exact origin in the backend's `CORS_ORIGINS`. This also applies when routing `/api` through a same-origin reverse proxy that forwards the browser's `Origin` header. CORS governs browser requests. The API listens on loopback by default.
 
 | Variable | Default | Purpose |
 | --- | --- | --- |
@@ -88,19 +86,23 @@ When the app calls a separate API origin, allow the app's exact browser origin i
 
 Express handles routing and JSON responses. Multer accepts the file into memory after the route checks the request format and limits. The upload layer checks the filename extension, MIME type, and PDF header and end marker. A worker runs PDF.js and the deterministic TypeScript parser. The worker combines positioned text runs into rows, identifies common column layouts, and maps embedded link rectangles to their text. The parser uses section aliases and contextual rules to build entries and validates the result with Zod.
 
-The service processes PDFs locally and discards the uploaded data when processing ends. It accepts HTTP(S) destinations for profile and project links and does not fetch them. Consumers should render profile fields as text and use the validated URL fields for anchors. The API does not log resume content or cache profile responses.
+The service keeps uploads in memory and discards them when processing ends. The client likewise keeps the current profile in memory until reset or reload. A database would add storage for a workflow that does not require saved accounts, resumes, or profiles.
 
 The browser validates the response with the same profile schema as the API. It renders a complete HTML document from React components and embeds the CSS and display font. One document supplies the sandboxed iframe, full preview, and download. Each viewport control changes the iframe's document width. The app scales the outer preview to fit the available space.
 
+Resume text is escaped by React. Profile and project links pass a shared HTTP(S) allowlist and are never fetched by the API. The exported document includes a no-script Content Security Policy. The API sends `Cache-Control: no-store` and suppresses PDF worker diagnostics, which may contain extracted text. [OWASP output encoding guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
+
 ## Tests
 
-The [API tests](backend/test/portfolio-api.test.ts) use actual multipart requests and [synthetic PDFs](backend/test/fixtures) that cover software engineering, research, and design resumes, including two-column and multipage layouts.
+The [API tests](backend/test/portfolio-api.test.ts) use actual multipart requests and [synthetic PDFs](backend/test/fixtures) from student, software, research, design, and clinical backgrounds. The tests include Unicode text, numbered projects, two-column layouts, and multipage resumes. The [audit fixture generator](backend/test/fixtures/generate_audit_fixtures.py) uses Python with ReportLab and Pillow. The app and test suites use the checked-in PDFs and run with npm alone.
 
-The [browser tests](frontend/e2e/folioforge.spec.ts) cover file selection and drop, real sample uploads, errors, sparse profiles, 375/768/1024/1440 px layouts, and standalone HTML downloads opened offline.
+The [frontend unit tests](frontend/test) cover file validation and document rendering. The [browser tests](frontend/e2e/folioforge.spec.ts) cover real uploads, errors and retry, sparse and long profiles, layouts from 320 to 1440 px, and standalone HTML downloads opened offline.
 
 ```sh
+npm run lint
 npm run typecheck
 npm test
+npm run test:frontend
 npm run build
 npx playwright install chromium
 npm run test:browser

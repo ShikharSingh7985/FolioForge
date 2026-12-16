@@ -26,7 +26,7 @@ export function readConfig(env: NodeJS.ProcessEnv = process.env) {
   const origins = new Set<string>();
   for (const entry of values.CORS_ORIGINS.split(",").map((value) => value.trim()).filter(Boolean)) {
     const url = URL.parse(entry);
-    if (!url || !["http:", "https:"].includes(url.protocol) || url.origin !== entry) {
+    if (!url || !["http:", "https:"].includes(url.protocol) || url.origin !== entry || url.hostname.includes("*")) {
       throw new Error("CORS_ORIGINS must contain exact HTTP(S) origins without a trailing slash.");
     }
     origins.add(url.origin);

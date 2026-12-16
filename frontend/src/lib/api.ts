@@ -11,6 +11,7 @@ const failure = z.object({
   success: z.literal(false),
   error: z.object({ code: z.string(), message: z.string().min(1) }),
 });
+const responseSchema = z.discriminatedUnion("success", [success, failure]);
 
 export type GenerationResult = z.infer<typeof success>["data"];
 
@@ -28,10 +29,11 @@ export function generatePortfolio(file: File, signal: AbortSignal, onUploadCompl
     xhr.timeout = 85000;
     xhr.upload.addEventListener("load", onUploadComplete, { once: true });
     xhr.addEventListener("load", () => {
-      const error = failure.safeParse(xhr.response);
-      if (error.success) return reject(new Error(error.data.error.message));
-      const result = success.safeParse(xhr.response);
-      if (xhr.status >= 200 && xhr.status < 300 && result.success) return resolve(result.data.data);
+      const result = responseSchema.safeParse(xhr.response);
+      if (result.success) {
+        if (!result.data.success) return reject(new Error(result.data.error.message));
+        if (xhr.status >= 200 && xhr.status < 300) return resolve(result.data.data);
+      }
       if (xhr.status >= 500) return reject(new Error("The conversion service is unavailable right now. Please try again shortly."));
       reject(new Error("The conversion service returned an unexpected response. Please try again."));
     }, { once: true });

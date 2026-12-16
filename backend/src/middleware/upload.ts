@@ -74,6 +74,8 @@ export function validatePdf(buffer: Buffer): void {
   if (!/^%PDF-(?:1\.[0-7]|2\.0)(?:\r|\n)/u.test(buffer.subarray(0, 10).toString("latin1"))) {
     throw new HttpError(415, "INVALID_PDF_SIGNATURE", "The uploaded file does not have a supported PDF header.");
   }
+  // PDF whitespace includes NUL padding after the end marker.
+  // eslint-disable-next-line no-control-regex
   if (!/%%EOF[ \t\r\n\f\u0000]*$/u.test(buffer.subarray(-1024).toString("latin1"))) {
     throw new HttpError(422, "INVALID_PDF", "The PDF is incomplete or corrupted. Export a new PDF and try again.");
   }

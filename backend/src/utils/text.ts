@@ -1,9 +1,12 @@
+// Strip control and bidi override characters while retaining printable resume text.
+// eslint-disable-next-line no-control-regex
+const nonPrinting = /[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/gu;
+
 export const bulletPattern = /^(?:[•●▪◦‣∙►*–—-]\s*|\d{1,2}[.)]\s+)/u;
 
 export function cleanText(value: string): string {
   return value.normalize("NFKC")
-    .replace(/[\u0000-\u0008\u000B\u000C\u000E-\u001F\u007F-\u009F\u00AD\u200B-\u200F\u202A-\u202E\u2066-\u2069\uFEFF]/gu, "")
-    .replace(/<\/?(?:script|style|iframe|object|img|svg|a|div|span|b|i|p|br)(?:\s[^<>]*)?\s*\/?>/giu, "")
+    .replace(nonPrinting, "")
     .replace(/\s+/gu, " ")
     .trim();
 }

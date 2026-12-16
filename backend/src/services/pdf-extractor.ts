@@ -1,6 +1,6 @@
 import { createRequire } from "node:module";
 import { dirname, join } from "node:path";
-import { getDocument, OPS, Util, VerbosityLevel } from "pdfjs-dist/legacy/build/pdf.mjs";
+import { AnnotationMode, getDocument, OPS, Util, VerbosityLevel } from "pdfjs-dist/legacy/build/pdf.mjs";
 import type { PDFPageProxy } from "pdfjs-dist";
 import type { Config } from "../config.ts";
 import type { ProcessingWarning, ResumePage } from "../types/resume.ts";
@@ -77,6 +77,7 @@ export async function extractResume(data: Uint8Array, limits: ExtractionLimits) 
     useWasm: false,
     isOffscreenCanvasSupported: false,
     isImageDecoderSupported: false,
+    maxImageSize: 4_000_000,
     enableXfa: false,
     disableFontFace: true,
   });
@@ -85,12 +86,12 @@ export async function extractResume(data: Uint8Array, limits: ExtractionLimits) 
   const warnings: ProcessingWarning[] = [];
   try {
     const pdf = await task.promise;
+    if (pdf.numPages > limits.maxPages) {
+      throw new HttpError(422, "PAGE_LIMIT_EXCEEDED", "This PDF exceeds the configured page limit of " + limits.maxPages + ".");
+    }
     const { info } = await pdf.getMetadata();
     if (("EncryptFilterName" in info && info.EncryptFilterName) || await pdf.getPermissions() !== null) {
       throw new HttpError(422, "ENCRYPTED_PDF", "Remove password protection from the PDF and upload it again.");
-    }
-    if (pdf.numPages > limits.maxPages) {
-      throw new HttpError(422, "PAGE_LIMIT_EXCEEDED", "This PDF exceeds the configured page limit of " + limits.maxPages + ".");
     }
     const budget = { chars: limits.maxTextChars, runs: Math.min(limits.maxTextChars, 15000) };
     for (let pageNumber = 1; pageNumber <= pdf.numPages; pageNumber++) {
@@ -103,12 +104,14 @@ export async function extractResume(data: Uint8Array, limits: ExtractionLimits) 
     if (!pages.length) {
       for (const number of skipped) {
         const page = await pdf.getPage(number);
-        const { fnArray } = await page.getOperatorList();
-        if (fnArray.some((fn) => paintOperators.has(fn))) {
-          throw new HttpError(422, "NO_EXTRACTABLE_TEXT", "The PDF appears scanned or uses outlined text. Export a text-selectable PDF or apply OCR before uploading.");
+        // A failed graphics probe does not change the selectable-text requirement.
+        const hasGraphics = await page.getOperatorList({ annotationMode: AnnotationMode.DISABLE })
+          .then(({ fnArray }) => fnArray.some((fn) => paintOperators.has(fn)), () => true);
+        if (hasGraphics) {
+          throw new HttpError(422, "NO_EXTRACTABLE_TEXT", "The PDF has no selectable resume text. Export a text-selectable PDF or apply OCR before uploading.");
         }
       }
-      throw new HttpError(422, "EMPTY_PDF", "The PDF has no readable resume content. Upload a PDF with selectable text.");
+      throw new HttpError(422, "EMPTY_PDF", "The PDF has no readable resume content. Export a PDF with selectable text or apply OCR if it is a scan.");
     }
     if (skipped.length) warnings.push({
       code: "PAGES_WITHOUT_TEXT", pages: skipped, message: "Some pages had no readable text and were skipped.",
