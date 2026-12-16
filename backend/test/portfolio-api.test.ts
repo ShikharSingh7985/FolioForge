@@ -91,9 +91,10 @@ describe("FolioForge API", () => {
         email: "avery@example.com",
         phone: "+1 (202) 555-0147",
         location: "Boston, MA",
-        linkedin: "https://www.linkedin.com/in/avery-rivera",
-        github: "https://github.com/avery-fixture",
-        links: [{ url: "https://portfolio.example.com/" }],
+        links: [
+          { url: "https://portfolio.example.com/", label: "Portfolio" },
+          { url: "https://portfolio.example.com/writing", label: "Documentation" },
+        ],
       },
       education: [{
         institution: "Example State University",
@@ -102,13 +103,13 @@ describe("FolioForge API", () => {
       }],
       experience: [{
         title: "Full Stack Engineer",
-        company: "Northstar Labs",
+        company: "Example Civic Labs",
         dates: { start: "Jan 2023", end: "Present" },
         details: ["Built an internal reporting tool.", "Maintained React and Node.js services."],
       }],
       internships: [{
         title: "Software Engineering Intern",
-        company: "Red Kite Software",
+        company: "Example Kite Studio",
         dates: { start: "Jun 2022", end: "Aug 2022" },
       }],
       skills: {
@@ -121,7 +122,7 @@ describe("FolioForge API", () => {
           name: "Transit Tracker",
           descriptions: ["Built a map for public transit arrival data."],
           technologies: ["React", "TypeScript", "PostgreSQL"],
-          links: [{ url: "https://github.com/avery-fixture/transit-tracker", label: "Repository" }],
+          links: [{ url: "https://portfolio.example.com/transit-tracker/code", label: "Repository" }],
         },
         {
           name: "City Metrics",
@@ -130,6 +131,7 @@ describe("FolioForge API", () => {
         },
       ],
       certifications: ["Cloud Fundamentals Certificate - Example Academy"],
+      achievements: ["Presented the Transit Tracker prototype at a community data showcase."],
       awards: ["Community Data Prize, 2022"],
     });
     expect(JSON.stringify(profile)).not.toContain("javascript:");

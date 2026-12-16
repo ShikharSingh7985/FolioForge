@@ -27,13 +27,18 @@ test("real PDF upload, three iframe sizes, full preview and offline download", a
   await page.goto("/");
   await expect(page.getByRole("heading", { name: "Upload your resume" })).toBeVisible();
   await capture(page, "upload");
+  await page.getByLabel("Resume PDF", { exact: true }).setInputFiles(fixture("software-engineer"));
+  await expect(page.getByText("software-engineer.pdf", { exact: true })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Generate portfolio" })).toBeEnabled();
+  await capture(page, "selected-resume");
   const result = nextGeneration(page);
-  await upload(page, "software-engineer");
+  await page.getByRole("button", { name: "Generate portfolio" }).click();
   expect((await (await result).json()).data.profile.name).toBe("Avery Rivera");
   await expect(page.getByRole("heading", { name: "Avery Rivera", exact: true })).toBeVisible();
   await expect(portfolio(page).getByRole("heading", { name: "Avery Rivera", exact: true })).toBeVisible();
   await expect(portfolio(page).getByRole("heading", { name: "Transit Tracker" })).toBeAttached();
-  await expect(portfolio(page).getByRole("link", { name: /Repository/ })).toHaveAttribute("href", "https://github.com/avery-fixture/transit-tracker");
+  await expect(portfolio(page).getByRole("link", { name: /Repository/ }))
+    .toHaveAttribute("href", "https://portfolio.example.com/transit-tracker/code");
   await expect(page.locator("iframe")).toHaveAttribute("sandbox", "allow-popups allow-popups-to-escape-sandbox");
   await capture(page, "preview");
 
@@ -73,11 +78,15 @@ test("real PDF upload, three iframe sizes, full preview and offline download", a
   await expect(standalone).toHaveTitle("Avery Rivera — Full Stack Engineer");
   await expect(standalone.getByRole("heading", { name: "Get in touch" })).toBeVisible();
   await expect(standalone.getByRole("link", { name: "avery@example.com" })).toHaveAttribute("href", "mailto:avery@example.com");
+  await expect(standalone.getByText("Presented the Transit Tracker prototype at a community data showcase.")).toBeVisible();
   expect(await standalone.evaluate(async () => {
     await document.fonts.ready;
     return [...document.fonts].some((face) => face.family.includes("Instrument Serif") && face.status === "loaded");
   })).toBe(true);
   await capture(standalone, "exported-portfolio", true);
+  await standalone.setViewportSize({ width: 390, height: 844 });
+  expect(await standalone.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390);
+  await capture(standalone, "mobile-portfolio", true);
   await standalone.close();
   await context.setOffline(false);
   await page.getByRole("button", { name: "Generate another" }).click();
@@ -244,7 +253,6 @@ test("lands and previews cleanly at 375, 768, 1024 and 1440 pixels", async ({ pa
     expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(width);
     expect(await portfolio(page).locator("html").evaluate((root) => root.scrollWidth <= root.clientWidth)).toBe(true);
     await expect(page.getByRole("link", { name: "Download website" })).toBeVisible();
-    if (width === 375) await capture(page, "mobile-preview", true);
   }
 });
 
@@ -276,8 +284,6 @@ test("lays out long content and clears it before generating another candidate", 
     expect((button?.x ?? width) + (button?.width ?? 1)).toBeLessThanOrEqual(width);
     if (width === 1440) expect(title?.height).toBeLessThan(335);
     if (width === 375) expect(title?.height).toBeLessThan(225);
-    if (width === 375) await capture(fullPreview, "audit-long-mobile", true);
-    if (width === 1440) await capture(fullPreview, "audit-long-desktop", true);
   }
   await fullPreview.setViewportSize({ width: 375, height: 900 });
   await fullPreview.getByText("Menu", { exact: true }).click();

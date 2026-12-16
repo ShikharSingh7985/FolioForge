@@ -1,102 +1,148 @@
 # FolioForge
 
-FolioForge turns a PDF resume into a professional portfolio website for the Work2Hire Full Stack Engineering assessment. Upload a resume or try the bundled synthetic sample, preview the result at three viewport widths, and download the website as a standalone HTML file.
+FolioForge turns a text-based PDF resume into a responsive portfolio website. Upload the PDF, preview the extracted profile as a site, and download a single HTML file that opens offline.
 
-React, TypeScript, Vite, and Tailwind CSS power the upload and preview interface. Node.js, Express, Multer, PDF.js, and Zod power the extraction API. ESLint, Vitest, Supertest, and Playwright verify code and behavior. See the [assessment audit](docs/assessment-audit.md) for the rubric, fixture coverage, and verification results.
+## Problem and solution
 
-## Run locally
+Publishing a portfolio often means re-entering information already in a resume. FolioForge extracts that information locally, organizes it into a structured profile, and renders a website without asking the candidate to fill in any fields.
 
-Use Node.js 22.19+ in the 22.x line, Node.js 24.x, or Node.js 26+, with npm 10 or later. Run these commands from the repository root.
+- Upload a PDF by choosing a file or dragging it onto the page.
+- Extract a name, headline, summary, contact details, education, experience, internships, skills, projects, certifications, achievements, and awards where present.
+- Preview the result at desktop, tablet, and mobile widths. Missing fields and empty sections are omitted.
+- Download the same HTML used by the preview, including its styling and display font.
+- Try the bundled [synthetic resume](backend/test/fixtures/software-engineer.pdf) to exercise the complete pipeline. Its names, contact details, and professional links are demonstration data.
+
+## Quick start
+
+Use Node.js 22.19 or later in the 22.x line, Node.js 24.x, or Node.js 26 and later. Use npm 10 or later. From the repository root, run:
 
 ```sh
 npm ci
 npm run dev
 ```
 
-Open `http://127.0.0.1:5173`. The dev command starts the web interface and the API on port 3001. To preview the production build locally, stop the dev command, then run `npm run build` followed by `npm start`.
+Open [FolioForge](http://127.0.0.1:5173) while the development servers are running. The API listens on port 3001. The default setup works without environment files, API credentials, or a database.
 
-To serve only the API, run `npm run dev -w backend` or, after building, `npm run start -w backend`. For deployment, serve `frontend/dist` from a static host and either proxy `/api` to Express or set a separate API origin before building. [Vite static deployment guide](https://vite.dev/guide/static-deploy.html)
+Select **Try a sample resume**, or download the linked PDF, choose it, and select **Generate portfolio**. Use the preview controls to change its viewport and **Download website** to save the standalone file.
+
+To preview a production build locally, stop the development command, then run:
+
+```sh
+npm run build
+npm start
+```
+
+## Workflow and architecture
+
+```mermaid
+flowchart LR
+    subgraph Client["Browser"]
+        PDF["Choose a PDF"] --> Upload["Validate and upload"]
+        Profile["Validate the profile"] --> HTML["Render one HTML document"]
+        HTML --> Preview["Sandboxed preview"]
+        HTML --> Download["Standalone HTML download"]
+    end
+    subgraph Server["Node.js API"]
+        Route["Express and Multer"] --> Worker["Bounded PDF.js worker"]
+        Worker --> Parser["Extract text and parse sections"]
+        Parser --> Schema["Validate with Zod"]
+    end
+    Upload -->|Multipart request| Route
+    Schema -->|Profile and warnings| Profile
+```
+
+PDF.js extracts text positions and link annotations from each page. The parser groups text into rows and columns, recognizes section headings, and extracts profile fields using contextual rules. A Zod schema validates the result before the API returns it.
+
+The browser validates the profile against the same schema and renders a complete document from React components. The preview iframe and downloaded file use that document, with CSS and the display font embedded. Preview controls change the iframe's actual viewport width.
+
+## Stack and structure
+
+| Layer | Tools |
+| --- | --- |
+| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| API and PDF processing | Node.js, Express, Multer, PDF.js, Zod |
+| Verification | ESLint, TypeScript, Vitest, Supertest, Playwright |
+| Package management | npm workspaces with one root lockfile |
+
+```text
+backend/
+  src/                  API, PDF worker, parser, and shared schema
+  test/fixtures/        Synthetic demo resume and test PDFs
+  test/                 Multipart API tests
+  .env.example
+frontend/
+  src/                  Upload, preview, and static portfolio renderer
+  test/                 Frontend unit tests
+  e2e/                  Browser tests
+  .env.example
+docs/
+  screenshots/          Application and portfolio captures
+  assessment-audit.md   Requirement coverage and validation evidence
+package.json            Root workspace commands
+package-lock.json       Reproducible dependency versions
+```
+
+## Environment configuration
+
+For custom settings, copy [backend/.env.example](backend/.env.example) or [frontend/.env.example](frontend/.env.example) to `.env` in its own workspace. Restart the corresponding server after changes. Rebuild the frontend after changing `VITE_` values for a production build.
+
+| Backend variable | Default | Purpose |
+| --- | --- | --- |
+| `HOST` | `127.0.0.1` | API listen address |
+| `PORT` | `3001` | API port |
+| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins |
+| `MAX_UPLOAD_MB` | `5` | Maximum PDF size in MiB |
+| `MAX_PDF_PAGES` | `12` | Maximum pages per PDF |
+| `MAX_TEXT_CHARS` | `80000` | Maximum extracted characters per PDF |
+| `PROCESSING_TIMEOUT_MS` | `8000` | PDF worker time limit |
+| `UPLOAD_TIMEOUT_MS` | `15000` | Upload time limit |
+| `MAX_CONCURRENT_UPLOADS` | `2` | Concurrent resume request limit |
+
+| Frontend variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Empty | API origin without `/api`. An empty value uses the web app's origin. |
+| `VITE_MAX_UPLOAD_MB` | `5` | Client upload limit in MiB. Match `MAX_UPLOAD_MB`. |
+| `FOLIOFORGE_API_PROXY_TARGET` | `http://127.0.0.1:3001` | API target for the local Vite proxy |
+
+If the API port changes, update the Vite proxy target. For a separately hosted API, set `VITE_API_BASE_URL` and allow the web app's exact origin in `CORS_ORIGINS`.
+
+## API
+
+| Method and path | Request | Success |
+| --- | --- | --- |
+| `GET /api/health` | No body | `200` with `{"success":true,"data":{"status":"ok"}}` |
+| `POST /api/portfolio/generate` | `multipart/form-data` with one PDF in the `resume` field | `200` with `success: true` and `data.profile` and `data.warnings` |
 
 ```sh
 curl http://127.0.0.1:3001/api/health
 curl -F "resume=@backend/test/fixtures/software-engineer.pdf;type=application/pdf" http://127.0.0.1:3001/api/portfolio/generate
 ```
 
-Use `curl.exe` in PowerShell if `curl` resolves to a PowerShell alias.
+Use `curl.exe` in Windows PowerShell if `curl` resolves to an alias.
+
+The [profile schema](backend/src/validators/profile.ts) defines the available fields. Missing scalar fields are omitted and missing collections are empty arrays. Warnings explain skipped textless pages or an unrecognized name. Error responses contain `success: false` and an `error` with a `code` and `message`. Typical responses include `413` for size, `415` for invalid file type, `422` for unreadable PDFs, and `503` when the service is busy.
+
+## Security
+
+The API checks the file extension, declared type, and PDF signature. File, page, text, time, and concurrency limits bound processing. Uploads stay in memory, API responses use `Cache-Control: no-store`, and the browser releases the current preview when it is reset.
+
+The renderer escapes resume text and allows validated HTTP(S) destinations for external profile and project links. The API does not fetch those links. The sandboxed preview and exported document disable scripts.
 
 ## Screenshots
 
-All screenshots use the bundled synthetic resume.
+The screenshots use the [Avery Rivera synthetic resume](backend/test/fixtures/software-engineer.pdf).
 
-![FolioForge upload interface](docs/screenshots/upload.png)
+![FolioForge upload screen](docs/screenshots/upload.png)
 
-![FolioForge desktop portfolio preview](docs/screenshots/preview.png)
+![FolioForge generated portfolio preview](docs/screenshots/preview.png)
 
-[Exported portfolio opened offline](docs/screenshots/exported-portfolio.png) · [Mobile portfolio preview](docs/screenshots/mobile-preview.png)
-
-## API
-
-| Method and path | Request | Successful response |
-| --- | --- | --- |
-| `GET /api/health` | None | `200` with `{"success":true,"data":{"status":"ok"}}` |
-| `POST /api/portfolio/generate` | `multipart/form-data` with one `resume` file of type `application/pdf` | `200` with `{"success":true,"data":{"profile":{…},"warnings":[]}}` |
-
-The [Zod profile schema](backend/src/validators/profile.ts) defines the response. The profile contains optional identity and summary fields, contact details and links, education, work experience, internships, skills, projects, certifications, achievements, and awards. Entries can carry original date ranges, descriptions, technologies, and links where applicable. Missing scalar fields are omitted. Collection fields are empty arrays when the corresponding information is absent. Skills with an unclear category appear in `skills.general`. Items from combined awards and certification sections whose category is unclear appear under their original heading in `recognition` when present.
-
-Each warning has a `code` and `message`. `PAGES_WITHOUT_TEXT` includes the skipped page numbers. `NAME_NOT_IDENTIFIED` indicates that the profile omits a name.
-
-Errors use `{"success":false,"error":{"code":"…","message":"…"}}`. Clients can display the message and handle the code programmatically.
-
-| Status | Example codes |
+| Stage | Screenshot |
 | --- | --- |
-| `400` | `FILE_REQUIRED`, `EMPTY_UPLOAD`, `MALFORMED_MULTIPART`, `UNEXPECTED_UPLOAD_FIELD` |
-| `403` / `404` | `ORIGIN_NOT_ALLOWED` / `NOT_FOUND` |
-| `408` | `UPLOAD_TIMEOUT` |
-| `413` | `UPLOAD_TOO_LARGE` |
-| `415` | `MULTIPART_REQUIRED`, `PDF_REQUIRED`, `INVALID_PDF_SIGNATURE` |
-| `422` | `INVALID_PDF`, `ENCRYPTED_PDF`, `EMPTY_PDF`, `NO_EXTRACTABLE_TEXT`, `UNRECOGNIZED_RESUME`, `PAGE_LIMIT_EXCEEDED`, `TEXT_LIMIT_EXCEEDED`, `ANNOTATION_LIMIT_EXCEEDED`, `PDF_RESOURCE_LIMIT`, `PROCESSING_TIMEOUT` |
-| `503` | `UPLOAD_BUSY`, with a `Retry-After` header |
-| `500` | `INTERNAL_ERROR` or `PROCESSING_FAILED` |
+| Selected resume | [Ready to generate](docs/screenshots/selected-resume.png) |
+| Desktop portfolio | [Downloaded HTML opened offline](docs/screenshots/exported-portfolio.png) |
+| Mobile portfolio | [Same HTML at a 390 px viewport](docs/screenshots/mobile-portfolio.png) |
 
-## Configuration
-
-Defaults work for the local project. To override them, copy [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example) to `.env` in their respective directories.
-
-| Frontend variable | Default | Purpose |
-| --- | --- | --- |
-| `VITE_API_BASE_URL` | Empty | API origin without a trailing `/api`. Empty uses the web app's origin. |
-| `VITE_MAX_UPLOAD_MB` | `5` | Upload limit shown and enforced by the client. Match `MAX_UPLOAD_MB` on the backend. |
-| `FOLIOFORGE_API_PROXY_TARGET` | `http://127.0.0.1:3001` | Upstream API for the local Vite development and preview servers. |
-
-For browser deployments, allow the web app's exact origin in the backend's `CORS_ORIGINS`. This also applies when routing `/api` through a same-origin reverse proxy that forwards the browser's `Origin` header. CORS governs browser requests. The API listens on loopback by default.
-
-| Variable | Default | Purpose |
-| --- | --- | --- |
-| `HOST` | `127.0.0.1` | API listen address |
-| `PORT` | `3001` | API port |
-| `CORS_ORIGINS` | `http://localhost:5173,http://127.0.0.1:5173` | Comma-separated browser origins. Use exact origins without trailing slashes. |
-| `MAX_UPLOAD_MB` | `5` | Maximum PDF size in MiB |
-| `MAX_PDF_PAGES` | `12` | Maximum pages per PDF |
-| `MAX_TEXT_CHARS` | `80000` | Maximum extracted characters per PDF |
-| `PROCESSING_TIMEOUT_MS` | `8000` | Time limit for extraction and parsing |
-| `UPLOAD_TIMEOUT_MS` | `15000` | Time limit for the incoming upload |
-| `MAX_CONCURRENT_UPLOADS` | `2` | Maximum in-flight resume requests |
-
-## Implementation
-
-Express handles routing and JSON responses. Multer accepts the file into memory after the route checks the request format and limits. The upload layer checks the filename extension, MIME type, and PDF header and end marker. A worker runs PDF.js and the deterministic TypeScript parser. The worker combines positioned text runs into rows, identifies common column layouts, and maps embedded link rectangles to their text. The parser uses section aliases and contextual rules to build entries and validates the result with Zod.
-
-The service keeps uploads in memory and discards them when processing ends. The client likewise keeps the current profile in memory until reset or reload. A database would add storage for a workflow that does not require saved accounts, resumes, or profiles.
-
-The browser validates the response with the same profile schema as the API. It renders a complete HTML document from React components and embeds the CSS and display font. One document supplies the sandboxed iframe, full preview, and download. Each viewport control changes the iframe's document width. The app scales the outer preview to fit the available space.
-
-Resume text is escaped by React. Profile and project links pass a shared HTTP(S) allowlist and are never fetched by the API. The exported document includes a no-script Content Security Policy. The API sends `Cache-Control: no-store` and suppresses PDF worker diagnostics, which may contain extracted text. [OWASP output encoding guidance](https://cheatsheetseries.owasp.org/cheatsheets/Cross_Site_Scripting_Prevention_Cheat_Sheet.html)
-
-## Tests
-
-The [API tests](backend/test/portfolio-api.test.ts) use actual multipart requests and [synthetic PDFs](backend/test/fixtures) from student, software, research, design, and clinical backgrounds. The tests include Unicode text, numbered projects, two-column layouts, and multipage resumes. The [audit fixture generator](backend/test/fixtures/generate_audit_fixtures.py) uses Python with ReportLab and Pillow. The app and test suites use the checked-in PDFs and run with npm alone.
-
-The [frontend unit tests](frontend/test) cover file validation and document rendering. The [browser tests](frontend/e2e/folioforge.spec.ts) cover real uploads, errors and retry, sparse and long profiles, layouts from 320 to 1440 px, and standalone HTML downloads opened offline.
+## Verification
 
 ```sh
 npm run lint
@@ -108,6 +154,8 @@ npx playwright install chromium
 npm run test:browser
 ```
 
-Set `FOLIOFORGE_BROWSER_CHANNEL=chrome` to use an installed Chrome browser instead. Set `FOLIOFORGE_CAPTURE_SCREENSHOTS=1` to refresh the assessment screenshots during the browser run. [Playwright browser documentation](https://playwright.dev/docs/browsers)
+Browser tests start the compiled API and frontend on ports 4301 and 4317. Set `FOLIOFORGE_BROWSER_CHANNEL=chrome` to use an installed Chrome browser. Set `FOLIOFORGE_CAPTURE_SCREENSHOTS=1` during the browser run to refresh the README captures. The [assessment audit](docs/assessment-audit.md) records verified workflows, parser fixture coverage, and measured results.
 
-The parser is heuristic. Uncommon layouts and section terminology, especially headings outside the English alias set, can lead to partial extraction. Scanned and outlined-text PDFs require OCR or a fresh text-selectable export. Summaries come from explicitly identified resume sections.
+## Limitations and future improvements
+
+Scanned or outlined-text resumes need OCR or a new text-selectable export. Uncommon layouts or unfamiliar section headings can yield partial profiles. Future improvements include local OCR for image-only PDFs and broader layout and heading coverage backed by more synthetic fixtures.

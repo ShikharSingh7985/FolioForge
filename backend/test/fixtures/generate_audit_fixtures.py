@@ -1,10 +1,12 @@
-"""Regenerate synthetic audit PDFs with ReportLab. Run with Python 3."""
+"""Regenerate synthetic demo and audit PDFs with Python 3 and ReportLab."""
 
+from functools import partial
 from pathlib import Path
 from textwrap import wrap
 
 from PIL import Image, ImageDraw
 from reportlab import __file__ as reportlab_file
+from reportlab.lib.colors import HexColor
 from reportlab.lib.utils import ImageReader
 from reportlab.pdfbase import pdfmetrics
 from reportlab.pdfbase.ttfonts import TTFont
@@ -13,8 +15,9 @@ from reportlab.pdfgen import canvas
 
 ROOT = Path(__file__).resolve().parent
 FONTS = Path(reportlab_file).parent / "fonts"
-pdfmetrics.registerFont(TTFont("FixtureSans", str(FONTS / "Vera.ttf")))
-pdfmetrics.registerFont(TTFont("FixtureBold", str(FONTS / "VeraBd.ttf")))
+FIXTURE_FONTS = ("FixtureSans", "FixtureBold")
+pdfmetrics.registerFont(TTFont(FIXTURE_FONTS[0], str(FONTS / "Vera.ttf")))
+pdfmetrics.registerFont(TTFont(FIXTURE_FONTS[1], str(FONTS / "VeraBd.ttf")))
 
 
 def pdf(name):
@@ -24,8 +27,8 @@ def pdf(name):
     return document
 
 
-def text(document, y, value, x=48, size=10, bold=False, url=None):
-    font = "FixtureBold" if bold else "FixtureSans"
+def text(document, y, value, x=48, size=10, bold=False, url=None, fonts=FIXTURE_FONTS):
+    font = fonts[int(bold)]
     document.setFont(font, size)
     document.drawString(x, y, value)
     if url:
@@ -33,13 +36,62 @@ def text(document, y, value, x=48, size=10, bold=False, url=None):
         document.linkURL(url, (x, y - 2, x + width, y + size))
 
 
-def rows(document, y, *values, x=48):
+def rows(document, y, *values, x=48, fonts=FIXTURE_FONTS):
     for index, value in enumerate(values):
-        text(document, y - 15 * index, value, x=x)
+        text(document, y - 15 * index, value, x=x, fonts=fonts)
 
 
-def heading(document, y, value):
-    text(document, y, value, size=12, bold=True)
+def heading(document, y, value, fonts=FIXTURE_FONTS):
+    text(document, y, value, size=12, bold=True, fonts=fonts)
+
+
+def software_engineer():
+    c = pdf("software-engineer")
+    demo_fonts = ("Helvetica", "Helvetica-Bold")
+    line = partial(text, c, fonts=demo_fonts)
+    lines = partial(rows, c, fonts=demo_fonts)
+    section = partial(heading, c, fonts=demo_fonts)
+    c.setTitle("Avery Rivera | Synthetic demonstration resume")
+    c.setFillColor(HexColor("#183D30"))
+    line(748, "Avery Rivera", size=25, bold=True)
+    line(724, "Full Stack Engineer", size=12)
+    line(706, "avery@example.com | +1 (202) 555-0147 | Boston, MA")
+    line(688, "Portfolio", url="https://portfolio.example.com/")
+    line(674, "Documentation", url="https://portfolio.example.com/writing")
+
+    section(647, "PROFESSIONAL SUMMARY")
+    lines(629, "Builds web applications for teams handling public data.",
+          "Writes documentation and coaches junior developers.")
+
+    section(585, "WORK EXPERIENCE")
+    line(567, "Full Stack Engineer | Example Civic Labs", bold=True)
+    line(567, "Jan 2023 – Present", x=427)
+    lines(552, "• Built an internal reporting tool.", "• Maintained React and Node.js services.")
+    line(515, "Software Engineering Intern at Example Kite Studio", bold=True)
+    lines(500, "Jun 2022 – Aug 2022", "• Wrote integration tests.")
+
+    section(459, "EDUCATION")
+    lines(442, "B.S. Computer Science | Example State University", "2018 – 2022")
+    section(400, "TECHNICAL SKILLS")
+    lines(383, "Languages: TypeScript, Python, typescript",
+          "Tools and frameworks: React, Node.js, PostgreSQL, Python")
+    section(344, "PROFESSIONAL SKILLS")
+    line(327, "Mentoring, Written communication, mentoring")
+
+    section(301, "FEATURED PROJECTS")
+    line(283, "Transit Tracker", bold=True)
+    lines(268, "• Built a map for public transit arrival data.", "Tech Stack: React, TypeScript, PostgreSQL")
+    line(238, "Repository", url="https://portfolio.example.com/transit-tracker/code")
+    line(216, "City Metrics: Visualized monthly service reports.")
+    line(201, "Demo", url="https://city-metrics.example.com/demo")
+
+    section(177, "CERTIFICATIONS")
+    line(160, "Cloud Fundamentals Certificate - Example Academy")
+    section(137, "ACHIEVEMENTS")
+    line(120, "Presented the Transit Tracker prototype at a community data showcase.")
+    section(97, "HONORS & AWARDS")
+    line(80, "Community Data Prize, 2022")
+    c.save()
 
 
 def student():
@@ -167,6 +219,7 @@ def high_resolution_scan():
 
 
 if __name__ == "__main__":
+    software_engineer()
     student()
     clinical()
     long_profile()

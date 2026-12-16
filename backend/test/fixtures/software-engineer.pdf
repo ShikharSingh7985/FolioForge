@@ -1,4 +1,4 @@
-%PDF-1.3
+%PDF-1.4
 %“Œ‹ž ReportLab Generated PDF document http://www.reportlab.com
 1 0 obj
 <<
@@ -18,48 +18,34 @@ endobj
 4 0 obj
 <<
 /A <<
-/S /URI /Type /Action /URI (https://www.linkedin.com/in/avery-rivera)
->> /Border [ 0 0 0 ] /Rect [ 54 686 91.8 698 ] /Subtype /Link /Type /Annot
+/S /URI /Type /Action /URI (https://portfolio.example.com/)
+>> /Border [ 0 0 0 ] /Rect [ 48 686 84.68 698 ] /Subtype /Link /Type /Annot
 >>
 endobj
 5 0 obj
 <<
 /A <<
-/S /URI /Type /Action /URI (https://github.com/avery-fixture)
->> /Border [ 0 0 0 ] /Rect [ 121 686 152.12 698 ] /Subtype /Link /Type /Annot
+/S /URI /Type /Action /URI (https://portfolio.example.com/writing)
+>> /Border [ 0 0 0 ] /Rect [ 48 672 115.25 684 ] /Subtype /Link /Type /Annot
 >>
 endobj
 6 0 obj
 <<
 /A <<
-/S /URI /Type /Action /URI (https://portfolio.example.com)
->> /Border [ 0 0 0 ] /Rect [ 175 686 211.68 698 ] /Subtype /Link /Type /Annot
+/S /URI /Type /Action /URI (https://portfolio.example.com/transit-tracker/code)
+>> /Border [ 0 0 0 ] /Rect [ 48 236 95.79 248 ] /Subtype /Link /Type /Annot
 >>
 endobj
 7 0 obj
 <<
 /A <<
-/S /URI /Type /Action /URI (javascript:alert\(1\))
->> /Border [ 0 0 0 ] /Rect [ 245 686 290.02 698 ] /Subtype /Link /Type /Annot
+/S /URI /Type /Action /URI (https://city-metrics.example.com/demo)
+>> /Border [ 0 0 0 ] /Rect [ 48 199 74.67 211 ] /Subtype /Link /Type /Annot
 >>
 endobj
 8 0 obj
 <<
-/A <<
-/S /URI /Type /Action /URI (https://github.com/avery-fixture/transit-tracker)
->> /Border [ 0 0 0 ] /Rect [ 54 237 101.79 249 ] /Subtype /Link /Type /Annot
->>
-endobj
-9 0 obj
-<<
-/A <<
-/S /URI /Type /Action /URI (https://city-metrics.example.com/demo)
->> /Border [ 0 0 0 ] /Rect [ 54 192 80.67 204 ] /Subtype /Link /Type /Annot
->>
-endobj
-10 0 obj
-<<
-/Annots [ 4 0 R 5 0 R 6 0 R 7 0 R 8 0 R 9 0 R ] /Contents 14 0 R /MediaBox [ 0 0 612 792 ] /Parent 13 0 R /Resources <<
+/Annots [ 4 0 R 5 0 R 6 0 R 7 0 R ] /Contents 12 0 R /MediaBox [ 0 0 612 792 ] /Parent 11 0 R /Resources <<
 /Font 1 0 R /ProcSet [ /PDF /Text /ImageB /ImageC /ImageI ]
 >> /Rotate 0 
   /Trans <<
@@ -67,56 +53,54 @@ endobj
 >> /Type /Page
 >>
 endobj
+9 0 obj
+<<
+/PageMode /UseNone /Pages 11 0 R /Type /Catalog
+>>
+endobj
+10 0 obj
+<<
+/Author (FolioForge synthetic fixtures) /CreationDate (D:20000101000000+00'00') /Creator (ReportLab PDF Library - www.reportlab.com) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
+  /Subject (unspecified) /Title (Avery Rivera | Synthetic demonstration resume) /Trapped /False
+>>
+endobj
 11 0 obj
 <<
-/PageMode /UseNone /Pages 13 0 R /Type /Catalog
+/Count 1 /Kids [ 8 0 R ] /Type /Pages
 >>
 endobj
 12 0 obj
 <<
-/Author (FolioForge synthetic fixtures) /CreationDate (D:20000101000000+00'00') /Creator (ReportLab PDF Library - www.reportlab.com) /Keywords () /ModDate (D:20000101000000+00'00') /Producer (ReportLab PDF Library - www.reportlab.com) 
-  /Subject (unspecified) /Title (Synthetic resume fixture) /Trapped /False
->>
-endobj
-13 0 obj
-<<
-/Count 1 /Kids [ 10 0 R ] /Type /Pages
->>
-endobj
-14 0 obj
-<<
-/Filter [ /ASCII85Decode /FlateDecode ] /Length 1195
+/Filter [ /ASCII85Decode /FlateDecode ] /Length 1237
 >>
 stream
-Gat=*?$#!`'RekGEM#;(/PH$KUe`;V1aIHZD5V)\ntOb<Ph;-hQBTbM+2?En+l.h^UC>&\#j^:3UN=_g%2Q\Ep+n9#/ee#&C4kn=Z3K(LH]ZGp9KoiL%QIe$mYq";[ro<8n3%V76V%RZ3.@QA#8+j,nd1I,8:EaQ+Lp0Xqu+?FOJW;89^=fr=HW4n6G?lu;L&>eC9a;X8CjG&,#(/6dsjnck-Ub<!kuN)2EZA//Ebt*pqHd]ZEa)+E%*7_GRkR"_bu-7W%Bl>r0_.QDR/)Am)/feR(B:>NHPj2_sU_PeQV$-QiK,&)o-:-KqqPl*s%mqP5$[2re555>"umoSun==3Q--"`Am_KPY9>:Te:,HB,/)-7j)B2Z]ljbGQhk+5uCNZYU)ET);d\^5N;^)&OlPneJt^EHcZu(+;8Hp:p/MUJG>35P&Bf^Vj]ECSC&.AMiu6JW7#sS/5+Su75keWFW3fVE#F=`*W%)UrsXJl?D7Y4Pp-k'jKUIkp'0pcqjMIhGI[,[DC)EH&CVs2>#>h(E!X][.O5ZE=&a4'K;9gefc6Oq+u_Y@hfmtn(BdV*9f%SR8QC+N99IX$;[!o$0.`s?B6C@D(IGB/X&jn=fJD<i4DXBeLr+`]gn8OmJ":9k9=s>tDWu>+mW#pSIi9MV(Z$)WpJPBp%G;]"KoFG\mguQZd,kT]GJQ7);k%slCVaBOj$!U?-u3?'ifm<3;A<oF1V$@;2LNQ7M,?"81G.Y`D&LC"7nDSfqTduuV$3?A_:<QA2!K-=S'PT^<nn'e%g'U,2;-@A2b8*<NDmqkeUuVIg,9%&iEFd7RGnbM9M<_j<@daM,R&T2nek*.#3bI)O6(>PD'Y+UbkIrnH#^G@r'&cj7?+?R]>-68NKJP6KW_$h1U\\c??O-ZT\*U[hQ>=>@lR6OU2U1dp2q2t8%g+0h'0E.e(m'[NbD!D8eUVTI5ZNWE<[4L0aIq3gEG-B/_*iD;R.+_`qN.]a4L#\BY)_Mi?3mDjEJt'.DDkO,Jr6U?A1MIk]oL3m>M&D%1B0]92VsDZDo63q\Oml&6s)Dh*/0W).=N@G*djq=r][1S^icad$oYA8nQP?%R!aagYH@YOGc/PC!AH^5#S%^",^#qh$BQ\;!m:]S<AgHV^O^WXeWRT[9B`-(k.),rA^5_\(c0TcmH][R@jV$mc1;=ILK0Mn-t-q(0L~>endstream
+Gat=*?#uc1&:F5UR&AG>U/PG'P+8FXKZcFB.tGr;Q!`+HP-BM6QGnk^q=,>GOlBKcWRg0o<C3FX\#6,/)_Conec2EF\;K8.CE%'knJZ5Amm'!f+MR&DQ]>pDThblZ`#_8&*fnFY"gPU7[h'["Hcs4iDSW;rL[C%/KWhn9:YlHm3s[WiURr]YK)!CSa![q%"!N[+\SgsX,"[u2#g,kB1+#b(=UL(W7^@aUM7.MTAUi.&b#psf"oJfog$nKf=QJEs\?>_JZCMS6^#HH\AImpp@B&3fT7"V3>k:)<VY?/DTdMs:$<BbK1L@f9+QoO>iZT"oE-WHld<)qgAe<eCk?dq=.3W`2TWX_7:MY2dO$K`qcP"3uL,Bbi)(fUUdPB(REW]>5Lu1Ql-1.1&Zh<kW74).Hl!"l&nKHjJg#=qd9poGOPeF;k=%q+6Q-P9JNa5q+);[^Lq^MlL_86^Xi-^Tj3un3k9@67\p)<_Z$S!p,O0t)mA9>We8kVF=%cDo"+fkgI;&;TB?'ct@#CA:Z[\4<kKrgM4PV`W].WfO^6-4Cig,aF3qA4NS&J\Y(Koj\MWno=Pb5+mke4cMRlt";R>J\l"MtgJi;S`i0\!3fU'L:bGo38R5G,.]hLX<F[Xa-Zu-X(Spfr.]$?qt>jV9?R18?,[;,IFGtk4/W:F^.(q_;ro9@N9>c<fXW*<Boc$c\nehq&i9b<[R0mERE0)po\EX][#T`Zjb?Z+;QRCV;`p-c_%X]80%C`MlGTgg$Nl>M[\8I`WHB#UZJAH)clt?nZH=u,-ji7@'u3Q2Y8;%X49(+r1OW#(rrOTQ<t#'YZEHKZ'6/[hL5g9*:B2R@*ro!I;*1s#**aKk<C4df;L^,$?$0L#AjZ<<at,*"fAC3r#QRL?^S1-C`Sdl(Z0q_"H`?/^lOPdT#h#][4rH(6r*lu-dTdC"f,qbgG";4<beCP.nk+$W"@Vi-KIZt)K@jI/D9:lENm<0b]e#Y.K2T),K04DY$@@>B`!2/!r+b30P=9o$+fe6<];k]rk\dkGU^,tDP,\>Si@4^F*5(f:KVTNaCi382G'#>_K^AieX:&bEdO`p`6W^m_KAeS<'=OFYkebehmt[*K.i#Po+ILti^hGfCqF!:q)?d\>;-R'a!O$kQ"[>VVT1U9/VA85LC3b^DtBu7HuqTQfZ2RB:iH/F6>L2I?7n,8S)n)s7dpM)pKfg64i4^-q`noEP$//K<U]l-J;\mW=9:J/~>endstream
 endobj
 xref
-0 15
+0 13
 0000000000 65535 f 
 0000000073 00000 n 
 0000000114 00000 n 
 0000000221 00000 n 
 0000000333 00000 n 
-0000000505 00000 n 
-0000000672 00000 n 
-0000000836 00000 n 
-0000000992 00000 n 
-0000001174 00000 n 
-0000001344 00000 n 
-0000001588 00000 n 
-0000001658 00000 n 
-0000001991 00000 n 
-0000002052 00000 n 
+0000000496 00000 n 
+0000000667 00000 n 
+0000000850 00000 n 
+0000001020 00000 n 
+0000001251 00000 n 
+0000001320 00000 n 
+0000001674 00000 n 
+0000001734 00000 n 
 trailer
 <<
 /ID 
-[<032f436c70fe31e87f537232dcedf087><032f436c70fe31e87f537232dcedf087>]
+[<11e643522cc41d6246d8a08557ba575d><11e643522cc41d6246d8a08557ba575d>]
 % ReportLab generated PDF document -- digest (http://www.reportlab.com)
 
-/Info 12 0 R
-/Root 11 0 R
-/Size 15
+/Info 10 0 R
+/Root 9 0 R
+/Size 13
 >>
 startxref
-3339
+3063
 %%EOF

@@ -19,7 +19,7 @@ Each row uses a real synthetic PDF and asserts specific expected values in the [
 | Resume | Fields asserted |
 | --- | --- |
 | `student-projects.pdf` | Student headline and contact, degree and institution, two numbered projects, project technologies and link, deduplicated skills, and missing work history |
-| `software-engineer.pdf` | Experienced developer's identity, summary, professional links, dated role and internship, education, skills, projects, certification, and award |
+| `software-engineer.pdf` | Experienced developer's identity, summary, professional links, dated role and internship, education, skills, projects, certification, achievement, and award |
 | `minimal.pdf` | Fresher's education and omitted work, projects, certifications, and contact |
 | `clinical-operations.pdf` | Non-technical role, accented name and city, phone extension, employer, wrapped responsibilities, qualifications, licensure, and accomplishment |
 | `research-analyst-multipage.pdf` | Multipage research resume with numbered details, original date formats, alternative headings, and project continuity |
@@ -42,11 +42,11 @@ The new cases exposed missing numbered projects, mixed sidebar and experience fi
 - `npm ci --offline --cache .npm-cache`, `npm run lint`, `npm run typecheck`, and both production builds through `npm run build` passed.
 - `npm test` passed 37 API tests. `npm run test:frontend` passed 10 frontend unit tests. `npm run test:browser` passed 11 real Chrome journeys.
 - `npm audit` reported zero vulnerabilities. A tracked-file check found no actual environment files or matches for the credential patterns checked.
-- Browser checks covered 320, 375, 768, 1024, and 1440 px. The long-profile screenshots prompted smaller headings for long names, more navigation padding, and aligned project card footers. [Desktop export](screenshots/audit-long-desktop.png) · [Mobile export](screenshots/audit-long-mobile.png)
+- Browser checks covered 320, 375, 768, 1024, and 1440 px. Review of the long profile prompted smaller headings for long names, more navigation padding, and aligned project card footers. The [submission screenshots](../README.md#screenshots) use the bundled demonstration resume.
 
 ## Measured API timing
 
-The compiled API was exercised with five sequential multipart requests per fixture after one warm-up upload per fixture. Measurements include local HTTP handling, worker startup, extraction, parsing, and response validation on Windows with Node 22.19.0.
+At audit commit `1387e9e`, the compiled API was exercised with five sequential multipart requests per fixture after one warm-up upload. These measurements predate the demonstration PDF refresh. They include local HTTP handling, worker startup, extraction, parsing, and response validation on Windows with Node 22.19.0.
 
 | Synthetic PDF | Median | Observed range |
 | --- | ---: | ---: |
