@@ -1,6 +1,8 @@
 # FolioForge
 
-FolioForge turns a PDF resume into structured portfolio data for the Work2Hire Full Stack Engineering assessment. Phase 1 delivers the extraction API. The portfolio UI will consume the profile returned by this API.
+FolioForge turns a PDF resume into a professional portfolio website for the Work2Hire Full Stack Engineering assessment. Upload a resume or try the bundled synthetic sample, preview the result at three viewport widths, and download the website as a standalone HTML file.
+
+React, TypeScript, Vite, and Tailwind CSS power the upload and preview interface. Node.js, Express, Multer, PDF.js, and Zod power the extraction API. Vitest, Supertest, and Playwright verify the API and browser workflows.
 
 ## Run locally
 
@@ -11,7 +13,9 @@ npm ci
 npm run dev
 ```
 
-The API listens at `http://127.0.0.1:3001`. Defaults work for local development. To override them, copy [backend/.env.example](backend/.env.example) to `backend/.env` and edit the values. A production build runs with `npm run build` followed by `npm start`.
+Open `http://127.0.0.1:5173`. The dev command starts the web interface and the API on port 3001. To preview the production build locally, stop the dev command, then run `npm run build` followed by `npm start`.
+
+To serve only the API, run `npm run dev -w backend` or, after building, `npm run start -w backend`. For deployment, serve `frontend/dist` from a static host and either proxy `/api` to Express or set a separate API origin before building. [Vite static deployment guide](https://vite.dev/guide/static-deploy.html)
 
 ```sh
 curl http://127.0.0.1:3001/api/health
@@ -21,6 +25,16 @@ npm test
 ```
 
 Use `curl.exe` in PowerShell if `curl` resolves to a PowerShell alias.
+
+## Screenshots
+
+All screenshots use the bundled synthetic resume.
+
+![FolioForge upload interface](docs/screenshots/upload.png)
+
+![FolioForge desktop portfolio preview](docs/screenshots/preview.png)
+
+[Exported portfolio opened offline](docs/screenshots/exported-portfolio.png) · [Mobile portfolio preview](docs/screenshots/mobile-preview.png)
 
 ## API
 
@@ -48,6 +62,16 @@ Errors use `{"success":false,"error":{"code":"…","message":"…"}}`. Clients c
 
 ## Configuration
 
+Defaults work for the local project. To override them, copy [backend/.env.example](backend/.env.example) and [frontend/.env.example](frontend/.env.example) to `.env` in their respective directories.
+
+| Frontend variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_API_BASE_URL` | Empty | API origin without a trailing `/api`. Empty uses the web app's origin. |
+| `VITE_MAX_UPLOAD_MB` | `5` | Upload limit shown and enforced by the client. Match `MAX_UPLOAD_MB` on the backend. |
+| `FOLIOFORGE_API_PROXY_TARGET` | `http://127.0.0.1:3001` | Upstream API for the local Vite development and preview servers. |
+
+When the app calls a separate API origin, allow the app's exact browser origin in the backend's `CORS_ORIGINS`.
+
 | Variable | Default | Purpose |
 | --- | --- | --- |
 | `HOST` | `127.0.0.1` | API listen address |
@@ -66,6 +90,22 @@ Express handles routing and JSON responses. Multer accepts the file into memory 
 
 The service processes PDFs locally and discards the uploaded data when processing ends. It accepts HTTP(S) destinations for profile and project links and does not fetch them. Consumers should render profile fields as text and use the validated URL fields for anchors. The API does not log resume content or cache profile responses.
 
-The [API tests](backend/test/portfolio-api.test.ts) use Vitest, Supertest, and synthetic PDFs under [backend/test/fixtures](backend/test/fixtures). The fixtures cover software engineering, research, and design resumes, including two-column and multipage layouts.
+The browser validates the response with the same profile schema as the API. It renders a complete HTML document from React components and embeds the CSS and display font. One document supplies the sandboxed iframe, full preview, and download. Each viewport control changes the iframe's document width. The app scales the outer preview to fit the available space.
+
+## Tests
+
+The [API tests](backend/test/portfolio-api.test.ts) use actual multipart requests and [synthetic PDFs](backend/test/fixtures) that cover software engineering, research, and design resumes, including two-column and multipage layouts.
+
+The [browser tests](frontend/e2e/folioforge.spec.ts) cover file selection and drop, real sample uploads, errors, sparse profiles, 375/768/1024/1440 px layouts, and standalone HTML downloads opened offline.
+
+```sh
+npm run typecheck
+npm test
+npm run build
+npx playwright install chromium
+npm run test:browser
+```
+
+Set `FOLIOFORGE_BROWSER_CHANNEL=chrome` to use an installed Chrome browser instead. Set `FOLIOFORGE_CAPTURE_SCREENSHOTS=1` to refresh the assessment screenshots during the browser run. [Playwright browser documentation](https://playwright.dev/docs/browsers)
 
 The parser is heuristic. Uncommon layouts and section terminology, especially headings outside the English alias set, can lead to partial extraction. Scanned and outlined-text PDFs require OCR or a fresh text-selectable export. Summaries come from explicitly identified resume sections.

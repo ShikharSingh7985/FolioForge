@@ -2,13 +2,17 @@
   "name": "folioforge",
   "version": "0.1.0",
   "private": true,
-  "workspaces": ["backend"],
+  "workspaces": ["backend", "frontend"],
   "engines": { "node": "^22.19.0 || ^24.0.0 || >=26.0.0", "npm": ">=10" },
   "scripts": {
-    "dev": "npm run dev --workspace backend",
-    "build": "npm run build --workspace backend",
-    "start": "npm run start --workspace backend",
+    "dev": "concurrently --kill-others -n api,web \"npm run dev -w backend\" \"npm run dev -w frontend\"",
+    "build": "npm run build --workspaces",
+    "start": "concurrently --kill-others -n api,web \"npm run start -w backend\" \"npm run preview -w frontend\"",
     "test": "npm run test --workspace backend",
-    "typecheck": "npm run typecheck --workspace backend"
+    "test:browser": "npm run test:browser --workspace frontend",
+    "typecheck": "npm run typecheck --workspaces"
+  },
+  "devDependencies": {
+    "concurrently": "^9.2.1"
   }
 }
