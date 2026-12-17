@@ -1,10 +1,11 @@
-import { ArrowRight, CircleAlert, FileText, FileUp, FlaskConical, LoaderCircle, ShieldCheck, X } from "lucide-react";
+import { ArrowRight, Check, CircleAlert, FileText, FileUp, LoaderCircle, Play, ShieldCheck, X } from "lucide-react";
+import { AnimatePresence, m, useIsPresent, useReducedMotion } from "motion/react";
 import { useEffect, useRef, useState } from "react";
-import type { DragEvent } from "react";
+import type { CSSProperties, DragEvent } from "react";
 import { generatePortfolio } from "../lib/api";
 import type { GenerationResult } from "../lib/api";
 import { checkFile, formatFileSize, getSampleResume, maxUploadMB } from "../lib/resume-file";
-import { ConversionIllustration } from "./ConversionIllustration";
+import { ConversionPipeline } from "./ConversionPipeline";
 import { HowItWorks } from "./HowItWorks";
 
 const phaseLabels = {
@@ -15,6 +16,44 @@ const phaseLabels = {
 };
 type Phase = keyof typeof phaseLabels;
 export type PortfolioResult = GenerationResult & { html: string; filename: string };
+
+function HeadlineLine({ words, start }: { words: string[]; start: number }) {
+  return words.map((word, index) => <span key={word}>
+    {index > 0 && " "}
+    <span className="headline-word" style={{ "--word": start + index } as CSSProperties}>{word}</span>
+  </span>);
+}
+
+function FileState({ file, dragging, busy, onRemove }: {
+  file?: File; dragging: boolean; busy: boolean; onRemove: () => void;
+}) {
+  const present = useIsPresent();
+  const reduced = useReducedMotion();
+
+  return <m.div className="file-state" inert={!present}
+    initial={reduced ? false : { opacity: 0, y: 7, scale: 0.985 }}
+    animate={{ opacity: 1, y: 0, scale: 1 }}
+    exit={reduced ? { opacity: 1 } : { opacity: 0, y: -5, scale: 0.985 }}
+    transition={{ duration: reduced ? 0 : 0.2, ease: "easeOut" }}>
+    {file ? <div className="selected-file">
+      <span className="selected-icon">
+        <FileText aria-hidden="true" size={23} strokeWidth={1.7} />
+        <Check className="selection-check" size={14} strokeWidth={2.4} aria-hidden="true" />
+      </span>
+      <div className="file-info">
+        <strong>{file.name}</strong>
+        <span>{dragging ? "Drop to replace" : "PDF · " + formatFileSize(file.size)}</span>
+      </div>
+      <button className="icon-button remove-file" type="button" aria-label="Remove selected PDF" onClick={onRemove} disabled={busy}>
+        <X size={17} aria-hidden="true" />
+      </button>
+    </div> : <>
+      <FileUp className="drop-icon" size={29} strokeWidth={1.55} aria-hidden="true" />
+      <strong>{dragging ? "Drop your PDF here" : "Drag and drop your PDF"}</strong>
+      <span className="drop-hint">PDF up to {maxUploadMB} MB</span>
+    </>}
+  </m.div>;
+}
 
 export function UploadPage({ onComplete }: { onComplete: (result: PortfolioResult) => void }) {
   const [file, setFile] = useState<File>();
@@ -107,12 +146,15 @@ export function UploadPage({ onComplete }: { onComplete: (result: PortfolioResul
   }
 
   return (
-    <main className="site-width landing" id="main-content">
+    <main className="site-width landing" id="main-content" data-phase={phase}>
       <div className="landing-grid">
         <div className="landing-intro">
-          <h1 tabIndex={-1}>Turn your resume<br className="headline-break" /> <em>into a website.</em></h1>
-          <p className="landing-lede">Go from a PDF resume to a professional portfolio you can preview, download, and share.</p>
-          <ConversionIllustration />
+          <div className="hero-format"><FileText size={15} aria-hidden="true" /> PDF <ArrowRight size={13} aria-hidden="true" /> HTML</div>
+          <h1 tabIndex={-1}><HeadlineLine words={["Your", "résumé."]} start={0} /><br />{" "}
+            <span className="headline-accent"><HeadlineLine words={["Built", "for", "the", "web."]} start={2} /></span>
+          </h1>
+          <p className="landing-lede">Turn your résumé into a polished portfolio. Preview it on any device and take the standalone website with you.</p>
+          <ConversionPipeline />
         </div>
 
         <section className="upload-card" aria-labelledby="upload-title">
@@ -143,24 +185,13 @@ export function UploadPage({ onComplete }: { onComplete: (result: PortfolioResul
             }}
             onDrop={drop}
           >
-            {file ? (
-              <div className="selected-file">
-                <span className="selected-icon"><FileText aria-hidden="true" size={25} strokeWidth={1.7} /></span>
-                <div className="file-info">
-                  <strong>{file.name}</strong>
-                  <span>{dragging ? "Drop to replace" : "PDF · " + formatFileSize(file.size)}</span>
-                </div>
-                <button className="icon-button remove-file" type="button" aria-label="Remove selected PDF" onClick={removeFile} disabled={busy}>
-                  <X size={17} aria-hidden="true" />
-                </button>
-              </div>
-            ) : (
-              <>
-                <FileUp className="drop-icon" size={29} strokeWidth={1.55} aria-hidden="true" />
-                <strong>{dragging ? "Drop your PDF here" : "Drag and drop your PDF"}</strong>
-                <span className="drop-hint">PDF up to {maxUploadMB} MB</span>
-              </>
-            )}
+            <svg className="drop-rail" aria-hidden="true"><rect x=".5" y=".5" rx="12" /></svg>
+            <div className="file-state-stack">
+              <AnimatePresence initial={false}>
+                <FileState key={file ? [file.name, file.size, file.lastModified].join(":") : "empty"}
+                  file={file} busy={busy} dragging={dragging} onRemove={removeFile} />
+              </AnimatePresence>
+            </div>
             <button
               className={file ? "button replace-file" : "button button-outline choose-file"}
               type="button"
@@ -188,12 +219,12 @@ export function UploadPage({ onComplete }: { onComplete: (result: PortfolioResul
           <span className="sr-only" role="status">{busy ? phaseLabels[phase] : file ? "PDF selected" : ""}</span>
           <div className="sample-row">
             <button className="sample-button" type="button" onClick={() => void run("sample")} disabled={busy}>
-              <FlaskConical aria-hidden="true" size={17} strokeWidth={1.8} /> Try a sample resume <ArrowRight aria-hidden="true" size={15} />
+              <Play aria-hidden="true" size={15} /> Try a sample resume
             </button>
           </div>
+          <p className="privacy-note"><ShieldCheck aria-hidden="true" size={15} strokeWidth={1.8} /> Your PDF is processed in memory.</p>
         </section>
       </div>
-      <p className="privacy-note"><ShieldCheck aria-hidden="true" size={16} strokeWidth={1.8} /> Your PDF is processed in memory.</p>
       <HowItWorks />
     </main>
   );

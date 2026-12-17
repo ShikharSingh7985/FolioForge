@@ -13,9 +13,9 @@
   },
   "dependencies": {
     "@folioforge/backend": "0.1.0",
-    "@fontsource-variable/manrope": "^5.2.6",
-    "@fontsource/instrument-serif": "^5.2.7",
+    "@fontsource-variable/geist": "^5.2.0",
     "lucide-react": "^0.577.0",
+    "motion": "^12.43.0",
     "react": "^19.2.0",
     "react-dom": "^19.2.0",
     "zod": "^4.1.0"

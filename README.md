@@ -8,7 +8,7 @@ Publishing a portfolio often means re-entering information already in a resume. 
 
 - Upload a PDF by choosing a file or dragging it onto the page.
 - Extract a name, headline, summary, contact details, education, experience, internships, skills, projects, certifications, achievements, and awards where present.
-- Preview the result at desktop, tablet, and mobile widths. Missing fields and empty sections are omitted.
+- Check the site in desktop, tablet, and mobile viewports from a single preview toolbar. Missing fields and empty sections are omitted.
 - Download the same HTML used by the preview, including its styling and display font.
 - Try the bundled [synthetic resume](backend/test/fixtures/software-engineer.pdf) to exercise the complete pipeline. Its names, contact details, and professional links are demonstration data.
 
@@ -53,13 +53,13 @@ flowchart LR
 
 PDF.js extracts text positions and link annotations from each page. The parser groups text into rows and columns, recognizes section headings, and extracts profile fields using contextual rules. A Zod schema validates the result before the API returns it.
 
-The browser validates the profile against the same schema and renders a complete document from React components. The preview iframe and downloaded file use that document, with CSS and the display font embedded. Preview controls change the iframe's actual viewport width.
+The browser validates the profile against the same schema and renders a complete document from React components. The preview and download share the same HTML, embedded CSS, Geist font, and small vanilla JavaScript animation script. Preview controls change the iframe's actual viewport width. The portfolio uses abstract identity marks and project artwork derived from the extracted profile. The landing page and portfolio follow the browser's reduced-motion preference.
 
 ## Stack and structure
 
 | Layer | Tools |
 | --- | --- |
-| Frontend | React, TypeScript, Vite, Tailwind CSS |
+| Frontend | React, TypeScript, Vite, Tailwind CSS, Motion for React |
 | API and PDF processing | Node.js, Express, Multer, PDF.js, Zod |
 | Verification | ESLint, TypeScript, Vitest, Supertest, Playwright |
 | Package management | npm workspaces with one root lockfile |
@@ -126,7 +126,7 @@ The [profile schema](backend/src/validators/profile.ts) defines the available fi
 
 The API checks the file extension, declared type, and PDF signature. File, page, text, time, and concurrency limits bound processing. Uploads stay in memory, API responses use `Cache-Control: no-store`, and the browser releases the current preview when it is reset.
 
-The renderer escapes resume text and allows validated HTTP(S) destinations for external profile and project links. The API does not fetch those links. The sandboxed preview and exported document disable scripts.
+The renderer escapes resume text and allows validated HTTP(S) destinations for external profile and project links. The API does not fetch those links. A Content Security Policy allows only the bundled animation script by its build-time SHA-256 hash. The preview iframe runs with an opaque origin inside its sandbox.
 
 ## Screenshots
 

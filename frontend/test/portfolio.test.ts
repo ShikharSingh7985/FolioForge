@@ -1,3 +1,4 @@
+import { createHash } from "node:crypto";
 import { profileSchema, safeWebUrl } from "@folioforge/backend/profile";
 import type { Profile } from "@folioforge/backend/profile";
 import { describe, expect, it } from "vitest";
@@ -26,7 +27,7 @@ describe("standalone portfolio renderer", () => {
     expect(html).not.toMatch(/(?:href="#|id=")(?:projects|experience|skills|contact|about|recognition)"/u);
   });
 
-  it("escapes literal markup and emits a policy that disables scripts", () => {
+  it("escapes literal markup and allows only the bundled motion script", () => {
     const html = renderPortfolio({
       ...sparse,
       name: 'Nélia "N"',
@@ -34,8 +35,11 @@ describe("standalone portfolio renderer", () => {
     });
     expect(html).toContain("Nélia &quot;N&quot;");
     expect(html).toContain("&lt;script type=&quot;text/plain&quot;&gt;Literal example&lt;/script&gt; &amp; &lt;div&gt;.");
-    expect(html).not.toMatch(/<script\b/u);
-    expect(html).toContain("script-src &#x27;none&#x27;");
+    const scripts = [...html.matchAll(/<script\b[^>]*>([\s\S]*?)<\/script>/gu)];
+    expect(scripts).toHaveLength(1);
+    expect(scripts[0][1]).not.toContain("Literal example");
+    const digest = createHash("sha256").update(scripts[0][1]).digest("base64");
+    expect(html).toContain("script-src &#x27;sha256-" + digest + "&#x27;");
   });
 
   it.each(["javascript:void(0)", "data:text/plain,example", "https://fixture-user@example.org/"])(

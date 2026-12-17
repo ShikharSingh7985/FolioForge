@@ -1,9 +1,9 @@
 import { FileUp, PanelsTopLeft, ScanText } from "lucide-react";
 
 const steps = [
-  { icon: FileUp, title: "Upload a PDF", detail: "Choose a resume with selectable text." },
-  { icon: ScanText, title: "Extract the essentials", detail: "FolioForge organizes your experience, skills, projects, and more." },
-  { icon: PanelsTopLeft, title: "Take your website", detail: "Preview it at any size and download it as a single HTML file." },
+  { icon: FileUp, title: "Upload a PDF", detail: "Start with a text-selectable résumé." },
+  { icon: ScanText, title: "Preview your portfolio", detail: "Check the extracted details at three viewport sizes." },
+  { icon: PanelsTopLeft, title: "Download your site", detail: "Open the standalone HTML file in any browser." },
 ];
 
 export function HowItWorks() {

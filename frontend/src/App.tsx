@@ -1,7 +1,6 @@
 import { useState } from "react";
-import { Header } from "./components/Header";
+import { Landing } from "./components/Landing";
 import { PreviewPage } from "./components/PreviewPage";
-import { UploadPage } from "./components/UploadPage";
 import type { PortfolioResult } from "./components/UploadPage";
 
 export function App() {
@@ -16,8 +15,7 @@ export function App() {
   return (
     <>
       <a className="skip-link" href="#main-content">Skip to content</a>
-      <Header showGuide={!portfolio} />
-      {portfolio ? <PreviewPage result={portfolio} onReset={reset} /> : <UploadPage onComplete={setPortfolio} />}
+      {portfolio ? <PreviewPage result={portfolio} onReset={reset} /> : <Landing onComplete={setPortfolio} />}
     </>
   );
 }

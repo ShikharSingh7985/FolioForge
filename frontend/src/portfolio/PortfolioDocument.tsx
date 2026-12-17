@@ -1,6 +1,8 @@
+import { Github, Link2, Linkedin } from "lucide-react";
 import type { ReactNode } from "react";
 import { safeWebUrl } from "@folioforge/backend/profile";
 import type { DateRange, Profile, ProfileLink } from "@folioforge/backend/profile";
+import { ProjectArtwork } from "./ProjectArtwork";
 
 interface Action {
   url: string;
@@ -38,11 +40,14 @@ function phoneAction(phone: string): Action {
   return { label: phone, url: "tel:" + number + (extension ? ";ext=" + extension[1] : "") };
 }
 
-function ActionLink({ action, className }: { action: Action; className?: string }) {
+function ActionLink({ action, className, showIcon }: { action: Action; className?: string; showIcon?: boolean }) {
+  const host = showIcon && action.external ? new URL(action.url).hostname.replace(/^www\./u, "") : "";
+  const Icon = host === "github.com" ? Github : host === "linkedin.com" ? Linkedin : host ? Link2 : null;
   return (
     <a href={action.url} className={className} target={action.external ? "_blank" : undefined}
       rel={action.external ? "noopener noreferrer" : undefined}>
-      {action.label}{action.external && <span aria-hidden="true"> ↗</span>}
+      {Icon && <Icon className="contact-icon" aria-hidden="true" size={14} />}
+      {action.label}{action.external && <span className="action-arrow" aria-hidden="true"> ↗</span>}
     </a>
   );
 }
@@ -62,24 +67,49 @@ function TextList({ values, className }: { values: string[]; className?: string 
 
 function Section({ id, title, children }: { id: string; title: string; children: ReactNode }) {
   return <section className="portfolio-section" id={id} aria-labelledby={id + "-title"}>
-    <h2 id={id + "-title"}>{title}</h2>
+    <div className="section-heading"><h2 id={id + "-title"}>{title}</h2></div>
     {children}
   </section>;
 }
 
+function ProjectCopy({ descriptions }: { descriptions: string[] }) {
+  if (descriptions.length > 1) return <TextList values={descriptions} className="project-copy entry-details" />;
+  const [description] = descriptions;
+  if (!description) return null;
+  if (description.length <= 270) return <p className="project-copy">{description}</p>;
+  const sentences = [...new Intl.Segmenter("en", { granularity: "sentence" }).segment(description)];
+  if (sentences.length < 2) return <p className="project-copy">{description}</p>;
+  const [first, ...rest] = sentences;
+  return <>
+    <p className="project-copy">{first.segment.trim()}</p>
+    <details className="project-notes">
+      <summary>Read project details</summary>
+      <TextList values={rest.map(({ segment }) => segment.trim())} />
+    </details>
+  </>;
+}
+
 function Projects({ entries }: { entries: Profile["projects"] }) {
   return <Section id="projects" title="Projects">
-    <div className="project-grid">
+    <div className={"project-grid" + (entries.length === 1 ? " single-project" : "")}>
       {entries.map((project, index) => {
-        const links = webActions(project.links);
+        const links = webActions(project.links).map((action) => {
+          const host = new URL(action.url).hostname.replace(/^www\./u, "");
+          if (host === "github.com" && /^(?:github\.com|repository|repo|source code)$/iu.test(action.label)) {
+            return { ...action, label: "GitHub" };
+          }
+          return /^demo$/iu.test(action.label) ? { ...action, label: "Live demo" } : action;
+        });
         return <article className="project" key={index}>
-          <span className="project-mark" aria-hidden="true"><i /><i /><i /><i /></span>
-          <h3>{project.name}</h3>
-          {project.descriptions.map((description, detailIndex) => <p key={detailIndex}>{description}</p>)}
-          <TextList className="pills" values={project.technologies} />
-          {links.length > 0 && <ul className="project-links">
-            {links.map((action) => <li key={action.url}><ActionLink action={action} /></li>)}
-          </ul>}
+          <ProjectArtwork project={project} index={index} />
+          <div className="project-content">
+            <h3>{project.name}</h3>
+            <ProjectCopy descriptions={project.descriptions} />
+            <TextList className="pills" values={project.technologies} />
+            {links.length > 0 && <ul className="project-links">
+              {links.map((action) => <li key={action.url}><ActionLink action={action} className="project-action" /></li>)}
+            </ul>}
+          </div>
         </article>;
       })}
     </div>
@@ -150,7 +180,7 @@ function Contact({ contact, links }: { contact: Profile["contact"]; links: Actio
     {(contact.email || contact.phone || links.length > 0) && <address className="contact-details">
       {contact.email && <ActionLink action={emailAction(contact.email)} />}
       {contact.phone && <ActionLink action={phoneAction(contact.phone)} />}
-      {links.map((action) => <ActionLink action={action} key={action.url} />)}
+      {links.map((action) => <ActionLink action={action} key={action.url} showIcon />)}
     </address>}
   </section>;
 }
@@ -162,7 +192,9 @@ const recognitionGroups = (profile: Profile) => ([
   ...(profile.recognition ?? []),
 ].filter(({ items }) => items.length > 0));
 
-export function PortfolioDocument({ profile, css }: { profile: Profile; css: string }) {
+export function PortfolioDocument({ profile, css, motion }: {
+  profile: Profile; css: string; motion: { script: string; hash: string };
+}) {
   const { name, headline, summary, contact, projects, skills } = profile;
   const education = profile.education.filter((entry) => entry.qualification || entry.institution || entry.dates || entry.details.length);
   const hasRole = (entry: Profile["experience"][number]) => entry.title || entry.company || entry.dates || entry.details.length;
@@ -191,9 +223,9 @@ export function PortfolioDocument({ profile, css }: { profile: Profile; css: str
     <head>
       <meta charSet="UTF-8" />
       <meta name="viewport" content="width=device-width, initial-scale=1" />
-      <meta httpEquiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; script-src 'none'" />
+      <meta httpEquiv="Content-Security-Policy" content={`default-src 'none'; style-src 'unsafe-inline'; font-src data:; base-uri 'none'; form-action 'none'; script-src '${motion.hash}'`} />
       <meta name="referrer" content="no-referrer" />
-      <meta name="theme-color" content="#163a2e" />
+      <meta name="theme-color" content="#09090b" />
       <meta name="description" content={(summary ?? title).slice(0, 160)} />
       <title>{title}</title>
       <style>{css}</style>
@@ -201,6 +233,7 @@ export function PortfolioDocument({ profile, css }: { profile: Profile; css: str
     <body id="top">
       <a className="skip-link" href="#main">Skip to content</a>
       <header className="portfolio-nav">
+        <div className="portfolio-progress" aria-hidden="true" />
         <div className="wrap nav-inner">
           <a className="portfolio-brand" href="#top">
             {name && <span className="monogram" aria-hidden="true">{initials(name)}</span>}
@@ -217,10 +250,13 @@ export function PortfolioDocument({ profile, css }: { profile: Profile; css: str
       </header>
       <main id="main">
         <header className="portfolio-hero">
-          <div className={"wrap hero-inner" + (summary ? " has-about" : "")}>
+          <div className="wrap hero-inner">
             <div className="portfolio-identity">
               {name && headline && <p className="professional-title">{headline}</p>}
               <h1 className={longName ? "long-name" : undefined}>{displayName}</h1>
+              {summary && <section className="hero-about" id="about" aria-labelledby="about-title">
+                <h2 id="about-title" className="visually-hidden">About me</h2><p>{summary}</p>
+              </section>}
               {(contact.email || links.length > 0) && <div className="hero-actions">
                 {contact.email && <ActionLink className="hero-primary" action={{ ...emailAction(contact.email), label: "Email me" }} />}
                 {links.slice(0, contact.email ? 1 : 2).map((action) => <ActionLink key={action.url} className="hero-secondary" action={action} />)}
@@ -229,9 +265,11 @@ export function PortfolioDocument({ profile, css }: { profile: Profile; css: str
                 <ActionLink className="hero-primary" action={phoneAction(contact.phone)} />
               </div>}
             </div>
-            {summary && <section className="hero-about" id="about" aria-labelledby="about-title">
-              <h2 id="about-title">About me</h2><p>{summary}</p>
-            </section>}
+            <div className="identity-art" aria-hidden="true">
+              <span className="identity-ring" /><span className="identity-ring" />
+              <span className="identity-node" /><span className="identity-node" />
+              <span className="identity-tile">{initials(name)}</span>
+            </div>
           </div>
         </header>
         <div className="wrap portfolio-body">
@@ -251,6 +289,7 @@ export function PortfolioDocument({ profile, css }: { profile: Profile; css: str
       <footer className="portfolio-footer">
         <div className="wrap"><span>{name ?? "Portfolio"}</span><a href="#top">Back to top <span aria-hidden="true">↑</span></a></div>
       </footer>
+      <script id="portfolio-motion">{motion.script}</script>
     </body>
   </html>;
 }
